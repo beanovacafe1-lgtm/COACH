@@ -100,7 +100,7 @@ function Workout({owner}:{owner:string}) {
 
   return <>
     <TrainingReminder owner={owner} completed={ended}/>
-    <p>Train within a comfortable range. Stop if you feel pain. COACH provides general training guidance.</p>
+    <p>Train within a comfortable range. Stop if you feel pain. Spotter provides general training guidance.</p>
     <InjuryNotice/>
     {notice && <p role="status">{notice} <Link href="/account">My training</Link></p>}
     {day && <section className="panel">
@@ -220,7 +220,6 @@ function ExerciseLog({exercise,session,rows,history,onSave,onDelete}:{
     {session?.ended_at && progression && <p>{progression.message}{progression.kind==='increase'?' Suggested weight: '+progression.weight+' kg.':''}</p>}
   </article>
 }
-
 
 
 

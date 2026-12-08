@@ -42,11 +42,10 @@ export function useCamera() {
       setError(name==='NotAllowedError' ? 'Allow camera access in your browser, then try again.' :
         name==='NotFoundError' ? 'No camera was found. Connect a camera and try again.' :
         name==='NotReadableError' ? 'The camera is busy or unavailable. Close other apps using it and try again.' :
-        'Camera unavailable. Open COACH in a browser with camera access.')
+        'Camera unavailable. Open Spotter in a browser with camera access.')
     }
   }
   return [video,status,error,start,stop] as const
 }
-
 
 

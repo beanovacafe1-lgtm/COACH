@@ -7,6 +7,7 @@ import ExerciseDemo from './exercise-demo'
 import TrainingHeader from './training-header'
 import Learning from './learning'
 import GymWalk from './gym-walk'
+import SpotterWordmark from './spotter-wordmark'
 import RunnerLoading from './runner-loading'
 import { Camera, CircleStop, FileVideo } from 'lucide-react'
 import { PoseLandmarker, HandLandmarker, FilesetResolver } from '@mediapipe/tasks-vision'
@@ -267,7 +268,7 @@ export default function MotionLab() {
     <TrainingHeader active={picking ? "learning" : tab} onSelect={next => {if (next === "learning" && run.current) stop();setPicking(false);setTab(next)}}/>
     {picking ? <><button type="button" className="secondary" onClick={() => setPicking(false)}>Back to Motion Lab</button><Learning onPick={chooseExercise}/></> : tab === 'learning' ? <Learning onPick={chooseExercise}/> : <>
     <GymWalk>
-      <h1>Step into the gym.</h1>
+      <SpotterWordmark/>
       <a href="#gym-training-floor">Scroll to enter <span aria-hidden="true">↓</span></a>
     </GymWalk>
     <section id="gym-training-floor" className="intro training-hero" onPointerMove={event => {
@@ -281,7 +282,7 @@ export default function MotionLab() {
       event.currentTarget.style.removeProperty('--hero-pointer-y')
     }}>
       <div className="hero-copy">
-        <p className="hero-kicker">COACH Motion Lab</p><h2 className="gym-training-title"><span>Train with</span><br/><em>better form.</em></h2>
+        <p className="hero-kicker">Spotter Motion Lab</p><h2 className="gym-training-title"><span>Train with</span><br/><em>better form.</em></h2>
         <p className="hero-description">Explore the muscles behind your movement, then get real-time feedback as you train.</p>
         <div className="hero-actions">
           <a className="hero-button" href="#movement-capture">Open Motion Lab</a>

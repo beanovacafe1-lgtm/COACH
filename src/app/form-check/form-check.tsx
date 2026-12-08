@@ -70,7 +70,7 @@ export default function FormCheck() {
     .sort((a,b)=>summary.totals[b]-summary.totals[a]) : []
 
   return <main className="form-check">
-    <header className="top"><Link href="/" className="brand">COACH</Link><Link href="/#movement-capture">Motion Lab</Link></header>
+    <header className="top"><Link href="/" className="brand">Spotter</Link><Link href="/#movement-capture">Motion Lab</Link></header>
     <section className="intro"><h1>Squat Form Analyzer</h1><p>Check your bodyweight squat with live camera feedback.</p></section>
     <InjuryNotice/>
     <div className="workspace form-check-grid">
@@ -119,7 +119,7 @@ export default function FormCheck() {
     {!active && cameraStatus === "idle" && <CatalogCoach/>}
     <section className="panel form-about">
       <details><summary>About this analysis</summary>
-        <p>Camera estimates depend on your view and the visibility of your joints. Numeric cutoffs are COACH estimates. This camera cannot measure pressure under each foot.</p>
+        <p>Camera estimates depend on your view and the visibility of your joints. Numeric cutoffs are Spotter estimates. This camera cannot measure pressure under each foot.</p>
         <ul>{(Object.keys(mistakes) as Mistake[]).map(key=><li key={key}>{mistakes[key].label} <Badges items={squatSources[key]}/></li>)}</ul>
         <p>Exercise safety <Badges items={squatSources.safety}/></p>
         <ul>{(Object.keys(sources) as SourceKey[]).map(key=><li key={key}><a href={sources[key].url}>{sources[key].title}</a> · {sources[key].name}{key==="NSCA" && <> · <a href={sources.NSCA.companion}>Squat technique reference</a></>}</li>)}</ul>
@@ -143,7 +143,6 @@ function LiveAnalysis({video,onFrame,display,view}:{
     <p role="status">{message} {pose==='ready' && display.visible && display.cue && <Badges items={squatSources[display.cue]}/>}</p>
   </section>
 }
-
 
 
 

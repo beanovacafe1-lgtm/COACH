@@ -61,7 +61,7 @@ const curatedMistakes:Partial<Record<PatternId,readonly string[]>>={
   lunge:['Losing balance on the front foot','Letting the front knee drift inward','Dropping the back knee abruptly'],
 }
 const generalMistakes=['Rushing the movement','Using a range you cannot control','Losing your starting position']
-const coachSource={id:'coach',name:'COACH',url:'https://github.com/beanovacafe1-lgtm/COACH',license:'Original COACH material'} as const
+const coachSource={id:'coach',name:'Spotter',url:'https://github.com/beanovacafe1-lgtm/COACH',license:'Original Spotter material'} as const
 const repSource={id:'repdb',name:'Exercise data by RepDB (repdb.co)',url:'https://repdb.co/',license:'RepDB Free Tier License',licenseUrl:'https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md'} as const
 
 function withPattern(entry:Omit<CatalogEntry,'pattern'>):CatalogEntry {
@@ -147,5 +147,4 @@ export async function loadCatalog() {
     return createCatalog()
   }
 }
-
 

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 export default function GymWalk({children}:{children:ReactNode}) {
-  return <section className="gym-walk" aria-label="COACH gym entrance">
+  return <section className="gym-walk" aria-label="Spotter gym entrance">
     <div className="gym-walk-stage">
       <div className="gym-room" aria-hidden="true">
         <div className="gym-floor"/>

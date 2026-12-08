@@ -156,3 +156,63 @@
   from { transform: translateZ(0); }
   to { transform: translateZ(1050px); }
 }
+
+.gym-walk-copy:has(.spotter-wordmark) {
+  width: min(100%, 940px);
+  padding: clamp(8px, 2vw, 24px);
+}
+.gym-walk-copy .spotter-wordmark {
+  margin: 0 auto 12px;
+  max-width: 810px;
+  background: #171d13d9;
+  border: 1px solid #657154;
+  border-radius: 14px;
+  box-shadow: 0 20px 65px #0d120e80;
+}
+.spotter-wordmark svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.spotter-letter {
+  fill: #fbfff4;
+  font: 900 130px/1 Impact, "Arial Narrow", system-ui, sans-serif;
+  letter-spacing: -.045em;
+}
+.spotter-frame, .spotter-scan, .spotter-tracking, .spotter-target {
+  fill: none;
+  stroke: var(--accent);
+}
+.spotter-frame { stroke-width: 3; }
+.spotter-scan { stroke-width: 2; opacity: .24; }
+.spotter-tracking, .spotter-target { stroke-width: 2; }
+.spotter-tracking circle, .spotter-pose circle { fill: #171d13; }
+.spotter-pose text {
+  fill: var(--accent);
+  stroke: none;
+  font: 700 13px ui-monospace, monospace;
+}
+.spotter-pose { transform-origin: 7px -35px; }
+@media (prefers-reduced-motion: no-preference) {
+  .spotter-letter { animation: spotter-letter-in .25s var(--spotter-delay) ease-out both; }
+  .spotter-tracking polyline { animation: spotter-connect .5s calc(var(--spotter-delay) + 160ms) ease-out both; }
+  .spotter-tracking circle, .spotter-target {
+    animation: spotter-point-in .3s calc(var(--spotter-delay) + 300ms) ease-out both;
+  }
+  .spotter-pose { animation: spotter-pose-shift 1.1s .9s ease-in-out 2 alternate; }
+  .spotter-scan { animation: spotter-scan 1.6s .2s ease-out both; }
+}
+@keyframes spotter-letter-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes spotter-connect {
+  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+}
+@keyframes spotter-point-in { from { opacity: 0; } }
+@keyframes spotter-pose-shift { to { transform: rotate(-12deg) translateY(4px); } }
+@keyframes spotter-scan {
+  from { opacity: 0; }
+  25% { opacity: .55; }
+  to { opacity: 0; transform: translateY(183px); }
+}

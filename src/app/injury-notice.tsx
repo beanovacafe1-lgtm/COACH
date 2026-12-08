@@ -15,7 +15,6 @@ export default function InjuryNotice(){
     return()=>{alive=false}
   },[owner])
   return record?.owner===owner&&record?.hasInjury
-    ? <p role="note">You recorded an injury or movement restriction. COACH cannot diagnose or recommend injury treatment. Check with a qualified clinician before using this guidance.</p>
+    ? <p role="note">You recorded an injury or movement restriction. Spotter cannot diagnose or recommend injury treatment. Check with a qualified clinician before using this guidance.</p>
     : null
 }
-

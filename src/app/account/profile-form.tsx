@@ -64,10 +64,9 @@ export default function ProfileForm({owner,onProfile}:{owner:string;onProfile:(p
       <fieldset><legend>Muscles you want to prioritize</legend><div className="muscle-options">{muscleNames.map(point=><button type="button" className="secondary" key={point} aria-pressed={profile.weak_points.includes(point)} onClick={()=>toggleMuscle(point)}>{point}</button>)}</div></fieldset>
       <label>Other weak points (comma separated)<input value={extra} onChange={event=>setExtra(event.target.value)}/></label>
       <label>Injuries or movements to avoid (optional)<textarea value={profile.injuries} maxLength={limits.maxInjury} onChange={event=>setProfile({...profile,injuries:event.target.value})}/></label>
-      {profile.injuries.trim() && <p role="status">COACH cannot diagnose or prescribe injury treatment. Ask a qualified clinician which exercises are appropriate before following a plan.</p>}
+      {profile.injuries.trim() && <p role="status">Spotter cannot diagnose or prescribe injury treatment. Ask a qualified clinician which exercises are appropriate before following a plan.</p>}
       <button type="submit" disabled={busy}>Save training profile</button>
       {notice && <p role="status">{notice}</p>}
     </form>
   </details>
 }
-
