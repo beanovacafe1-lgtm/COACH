@@ -12,6 +12,11 @@ import type {CatalogEntry} from '../engines/catalog'
 type WgerCard = {id:number|string;source?:string;name:string;description:string;equipment:string;primary:boolean;author:string;license:string;licenseUrl:string}
 type WgerResult = {muscle:Muscle;status:'ready'|'error';results:WgerCard[];supported:boolean}
 
+function FormCheckLink({exerciseKey,name}:{exerciseKey:string;name:string}) {
+  const query=new URLSearchParams({exercise:exerciseKey,name})
+  return <a className="secondary form-check-link" href={'/form-check?'+query}>Check my form</a>
+}
+
 export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>void}) {
   const session = useAccountSession()
   const owner = session?.user.id
@@ -119,7 +124,7 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
       <ol>{linked.steps.map((step,index)=><li key={index}>{step}</li>)}</ol>
       <p>{linked.safetyNote}</p>
       <a href={linked.source.url}>{linked.source.name}</a>
-      <div className="actions"><button type="button" onClick={()=>onPick(linked.name)}>Select exercise</button><a href={"/form-check?exercise="+encodeURIComponent(linked.key)+"&name="+encodeURIComponent(linked.name)}>Check my form</a></div>
+      <div className="actions lesson-actions"><button type="button" onClick={()=>onPick(linked.name)}>Select exercise</button><FormCheckLink exerciseKey={linked.key} name={linked.name}/></div>
     </section>}
     <div className="workspace learning-workspace">
       <section className="panel" aria-label="Muscle picker">
@@ -140,9 +145,11 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
             <h3>{name}</h3>
             <p>{equipment} · {targets.map(id => muscles[id]).join(', ')}</p>
             <details><summary>How to perform</summary><ol>{steps.map(step => <li key={step}>{step}</li>)}</ol></details>
-            <button type="button" onClick={() => onPick(name,coaching)}>Select exercise</button>
-            {favoriteButton('coach:' + normalize(name),name)}
-            <a href={'/form-check?exercise='+encodeURIComponent('coach:'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))+'&name='+encodeURIComponent(name)}>Check my form</a>
+            <div className="actions lesson-actions">
+              <button type="button" onClick={() => onPick(name,coaching)}>Select exercise</button>
+              {favoriteButton('coach:' + normalize(name),name)}
+              <FormCheckLink exerciseKey={'coach:'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')} name={name}/>
+            </div>
           </article>)}
           {additional.map(exercise => <article key={exercise.id} className="lesson">
             <h3>{exercise.name}</h3>
@@ -155,9 +162,11 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
                 {exercise.licenseUrl && <> · <a href={exercise.licenseUrl}>{exercise.license || 'License'}</a></>}
               </p>
             </details>
-            <button type="button" onClick={() => onPick(exercise.name)}>Select exercise</button>
-            {exercise.source==='repdb' && <a href={'/form-check?exercise='+encodeURIComponent('repdb:'+exercise.id)+'&name='+encodeURIComponent(exercise.name)}>Check my form</a>}
-            {favoriteButton((exercise.source ?? 'wger') + ':' + exercise.id,exercise.name)}
+            <div className="actions lesson-actions">
+              <button type="button" onClick={() => onPick(exercise.name)}>Select exercise</button>
+              {favoriteButton((exercise.source ?? 'wger') + ':' + exercise.id,exercise.name)}
+              {exercise.source==='repdb' && <FormCheckLink exerciseKey={'repdb:'+exercise.id} name={exercise.name}/>}
+            </div>
           </article>)}
         </div>
         </details>}
