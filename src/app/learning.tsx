@@ -123,7 +123,7 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
       <h2>{linked.name}</h2><p>{linked.equipmentLabel}</p>
       <ol>{linked.steps.map((step,index)=><li key={index}>{step}</li>)}</ol>
       <p>{linked.safetyNote}</p>
-      <a href={linked.source.url}>{linked.source.name}</a>
+      {linked.source.id!=='repdb' && <a href={linked.source.url}>{linked.source.name}</a>}
       <div className="actions lesson-actions"><button type="button" onClick={()=>onPick(linked.name)}>Select exercise</button><FormCheckLink exerciseKey={linked.key} name={linked.name}/></div>
     </section>}
     <div className="workspace learning-workspace">
@@ -157,10 +157,10 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
             <details>
               <summary>{exercise.description ? 'How to perform' : 'Exercise details'}</summary>
               {exercise.description && <p className="exercise-description">{exercise.description}</p>}
-              <p className="exercise-source">{exercise.source === "repdb" ? <a href="https://repdb.co/">Exercise data by RepDB (repdb.co)</a> : <a href={`https://wger.de/api/v2/exerciseinfo/${exercise.id}/`}>wger source</a>}
+              {exercise.source !== 'repdb' && <p className="exercise-source"><a href={`https://wger.de/api/v2/exerciseinfo/${exercise.id}/`}>wger source</a>
                 {exercise.author && <> · {exercise.author}</>}
                 {exercise.licenseUrl && <> · <a href={exercise.licenseUrl}>{exercise.license || 'License'}</a></>}
-              </p>
+              </p>}
             </details>
             <div className="actions lesson-actions">
               <button type="button" onClick={() => onPick(exercise.name)}>Select exercise</button>
@@ -177,7 +177,7 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
     </div>
     <SportsSearch/>
     <footer className="exercise-list-status">
-      <small><a href="https://repdb.co/">Exercise data by RepDB (repdb.co)</a> · <a href="https://github.com/Charleeh/ecorche/blob/320805e06aee51e2e6f6b22533eb2a59d43f2d4d/ATTRIBUTION.md">Écorché by Charleeh</a> · Based on BodyParts3D and Z-Anatomy · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></small>
+      <small><a href="https://repdb.co/">Exercise data by RepDB (repdb.co)</a> · <a href="https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md">RepDB Free Tier License</a> · <a href="https://github.com/Charleeh/ecorche/blob/320805e06aee51e2e6f6b22533eb2a59d43f2d4d/ATTRIBUTION.md">Écorché by Charleeh</a> · Based on BodyParts3D and Z-Anatomy · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></small>
     </footer>
   </>
 }
