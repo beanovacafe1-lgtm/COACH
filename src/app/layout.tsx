@@ -1,4 +1,5 @@
 import './style.css'
+import './motion.css'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 export const metadata: Metadata = { title: 'COACH · Motion Lab', description: 'Browser-based movement analysis' }

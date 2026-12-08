@@ -1,0 +1,87 @@
+/* Shared COACH motion. Compositing properties keep the training layout fixed. */
+@keyframes coach-surface-in {
+  from { opacity: .55; translate: 0 22px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes coach-title-in {
+  from { opacity: 0; transform: translateY(.48em) rotate(-2deg); clip-path: inset(0 0 100% 0); }
+  to { opacity: 1; transform: translateY(0) rotate(0); clip-path: inset(-.2em -1em -.2em -1em); }
+}
+@keyframes coach-header-in {
+  from { opacity: .45; translate: 0 -10px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes coach-select-in {
+  from { opacity: .68; scale: .92; }
+  to { opacity: 1; scale: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root { --coach-motion-ease: cubic-bezier(.19, .76, .26, 1); }
+
+  .training-header > * {
+    animation: coach-header-in .48s var(--coach-motion-ease) both;
+  }
+  .training-header > :nth-child(2) { animation-delay: 70ms; }
+  .training-header > :nth-child(3) { animation-delay: 115ms; }
+
+  .training-hero .hero-copy {
+    animation: none;
+    translate: var(--hero-pointer-x, 0px) var(--hero-pointer-y, 0px);
+    transition: translate .38s var(--coach-motion-ease);
+  }
+  .training-hero h1 > :is(span, em) {
+    display: inline-block;
+    animation: coach-title-in .76s var(--coach-motion-ease) both;
+  }
+  .training-hero h1 > span { animation-delay: 65ms; }
+  .training-hero h1 > em { animation-delay: 150ms; }
+  .training-hero :is(.hero-kicker, .hero-description, .hero-actions) {
+    animation: coach-surface-in .62s var(--coach-motion-ease) both;
+  }
+  .training-hero .hero-description { animation-delay: 210ms; }
+  .training-hero .hero-actions { animation-delay: 285ms; }
+  .training-hero .hero-art {
+    animation: coach-surface-in .85s 145ms var(--coach-motion-ease) both;
+  }
+  .intro:not(.training-hero) h1 {
+    animation: coach-title-in .62s var(--coach-motion-ease) both;
+  }
+  .progress-grid > .panel, .account-sidebar > .panel, .form-summary, .exercise-demo {
+    animation: coach-surface-in .53s var(--coach-motion-ease) both;
+  }
+  .progress-grid > .panel:nth-child(even), .account-sidebar > .panel:nth-child(2) {
+    animation-delay: 65ms;
+  }
+
+  .training-nav :is(a, button), .lesson-actions :is(a, button), .account-form :is(input, select, textarea) {
+    transition: background-color .18s ease, border-color .18s ease, box-shadow .2s ease, translate .2s var(--coach-motion-ease), scale .15s var(--coach-motion-ease);
+  }
+  .training-nav :is(a[aria-current=page], button[aria-pressed=true]),
+  .actions button[aria-pressed=true] { animation: coach-select-in .28s var(--coach-motion-ease) both; }
+  .account-form :is(input, select, textarea):focus-visible { box-shadow: 0 0 0 3px #768d3b28; }
+  @media (hover: hover) and (pointer: fine) {
+    .training-nav :is(a, button):hover, .lesson-actions a:hover { translate: 0 -2px; }
+  }
+  .lesson-actions a:active { scale: .97; }
+  .exercise-guide[open] > .exercise-guide-content, .form-about details[open] > :not(summary) {
+    animation: coach-surface-in .3s var(--coach-motion-ease) both;
+  }
+
+  /* Reveal content on entry where view timelines are supported. */
+  @supports (animation-timeline: view()) {
+    .workspace > .panel:not(:has(.feed:not([hidden]))),
+    .progress-grid > .panel, .account-sidebar > .panel, .form-summary,
+    .learning-workspace .lesson:not(:focus-within) {
+      animation: coach-surface-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 68%;
+    }
+    .workspace > .panel:focus-within, .progress-grid > .panel:focus-within,
+    .account-sidebar > .panel:focus-within, .learning-workspace .lesson:focus-within {
+      animation: none;
+    }
+  }
+}
+
+

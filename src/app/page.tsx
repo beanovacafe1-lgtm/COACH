@@ -265,9 +265,18 @@ export default function MotionLab() {
   return <main>
     <TrainingHeader active={picking ? "learning" : tab} onSelect={next => {if (next === "learning" && run.current) stop();setPicking(false);setTab(next)}}/>
     {picking ? <><button type="button" className="secondary" onClick={() => setPicking(false)}>Back to Motion Lab</button><Learning onPick={chooseExercise}/></> : tab === 'learning' ? <Learning onPick={chooseExercise}/> : <>
-    <section className="intro training-hero">
+    <section className="intro training-hero" onPointerMove={event => {
+      if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      const hero=event.currentTarget
+      const rect=hero.getBoundingClientRect()
+      hero.style.setProperty('--hero-pointer-x',((event.clientX-rect.left)/rect.width*16-8)+'px')
+      hero.style.setProperty('--hero-pointer-y',((event.clientY-rect.top)/rect.height*10-5)+'px')
+    }} onPointerLeave={event => {
+      event.currentTarget.style.removeProperty('--hero-pointer-x')
+      event.currentTarget.style.removeProperty('--hero-pointer-y')
+    }}>
       <div className="hero-copy">
-        <p className="hero-kicker">COACH Motion Lab</p><h1>Train with<br/><em>better form.</em></h1>
+        <p className="hero-kicker">COACH Motion Lab</p><h1><span>Train with</span><br/><em>better form.</em></h1>
         <p className="hero-description">Explore the muscles behind your movement, then get real-time feedback as you train.</p>
         <div className="hero-actions">
           <a className="hero-button" href="#movement-capture">Open Motion Lab</a>
