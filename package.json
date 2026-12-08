@@ -7,7 +7,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "tsx --test tests/biomechanics.test.ts"
+    "test": "node tests/run.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai": "4.0.130",
@@ -32,4 +32,6 @@
     "typescript": "^5.9.0"
   }
 }
+
+
 

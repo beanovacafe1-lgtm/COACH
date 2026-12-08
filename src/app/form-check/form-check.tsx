@@ -1,6 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import CatalogCoach from '../coach/catalog-coach'
+import Badges from './source-badges'
+import InjuryNotice from '../injury-notice'
 import {useEffect,useRef,useState,type RefObject} from 'react'
 import {Camera} from 'lucide-react'
 import {useCamera} from './useCamera'
@@ -9,10 +12,6 @@ import Overlay,{drawPose} from './overlay'
 import {feedbackSpeaker} from './feedback-speaker'
 import {analyzeSquat,cues,initialSquat,mistakes,type Feedback,type Frame,type Mistake,type View} from './rules/squatRules'
 import {sources,squatSources,type SourceKey} from './rules/sources'
-
-function Badges({items}:{items:readonly SourceKey[]}) {
-  return <span className="form-badges">{items.map(key=><a key={key} href={sources[key].url} title={sources[key].name+' · '+sources[key].title}>{key}</a>)}</span>
-}
 
 export default function FormCheck() {
   const [video,cameraStatus,cameraError,startCamera,stopCamera]=useCamera()
@@ -73,6 +72,7 @@ export default function FormCheck() {
   return <main className="form-check">
     <header className="top"><Link href="/" className="brand">COACH</Link><Link href="/#movement-capture">Motion Lab</Link></header>
     <section className="intro"><h1>Squat Form Analyzer</h1><p>Check your bodyweight squat with live camera feedback.</p></section>
+    <InjuryNotice/>
     <div className="workspace form-check-grid">
       <section className="panel" aria-label="Live camera">
         <h2>Your video</h2>
@@ -116,6 +116,7 @@ export default function FormCheck() {
       </li>)}</ul></>}
     </section>}
 
+    {!active && cameraStatus === "idle" && <CatalogCoach/>}
     <section className="panel form-about">
       <details><summary>About this analysis</summary>
         <p>Camera estimates depend on your view and the visibility of your joints. Numeric cutoffs are COACH estimates. This camera cannot measure pressure under each foot.</p>
@@ -142,6 +143,9 @@ function LiveAnalysis({video,onFrame,display,view}:{
     <p role="status">{message} {pose==='ready' && display.visible && display.cue && <Badges items={squatSources[display.cue]}/>}</p>
   </section>
 }
+
+
+
 
 
 

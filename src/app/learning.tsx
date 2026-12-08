@@ -6,7 +6,7 @@ import { accountClient, useAccountSession } from '../engines/account'
 const MuscleViewer = dynamic(() => import('./muscle-viewer'), {ssr:false, loading:() => <p role='status'>Loading 3D viewer...</p>})
 import { lessons, muscles, type Muscle } from '../engines/learning'
 import type { ExerciseId } from '../engines/exercise'
-import {repDB,repDBMuscle} from '../engines/repdb'
+import type {CatalogEntry} from '../engines/catalog'
 
 type WgerCard = {id:number|string;source?:string;name:string;description:string;equipment:string;primary:boolean;author:string;license:string;licenseUrl:string}
 type WgerResult = {muscle:Muscle;status:'ready'|'error';results:WgerCard[];supported:boolean}
@@ -52,6 +52,23 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
     </button>
   }
 
+  const [linked,setLinked]=useState<CatalogEntry|null>(null)
+  useEffect(()=>{
+    const params=new URLSearchParams(window.location.search)
+    const key=params.get('exercise')
+    const name=params.get('name')
+    if(!key||!name) return
+    const abort=new AbortController()
+    fetch('/api/exercises/catalog?q='+encodeURIComponent(name),{signal:abort.signal})
+      .then(async response=>{
+        if (!response.ok) return
+        const {entries}=await response.json() as {entries:CatalogEntry[]}
+        const entry=entries.find(item=>item.key===key)
+        if (entry&&!abort.signal.aborted) setLinked(entry)
+      }).catch(()=>{})
+    return ()=>abort.abort()
+  },[])
+
   const [selected, setSelected] = useState<Muscle|null>('chest')
   const [selectionRevision, setSelectionRevision] = useState(0)
   const [catalog, setCatalog] = useState<WgerResult|null>(null)
@@ -67,12 +84,14 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
       const data = await response.json() as {results:WgerCard[]}
       return data.results
     })
-    const fromRepDB = repDB().then(items=>items.flatMap(item=>{
-      const primary = item.primary_muscles?.some(muscle=>repDBMuscle(selected,muscle)) ?? false
-      const secondary = item.secondary_muscles?.some(muscle=>repDBMuscle(selected,muscle)) ?? false
-      if (!primary && !secondary) return []
-      return [{id:item.id,name:item.name_en,equipment:item.equipment ?? 'Bodyweight',description:item.instructions_en?.join('\n') ?? '',source:'repdb',primary,author:'',license:'',licenseUrl:''}]
-    }).sort((a,b)=>Number(b.primary)-Number(a.primary)))
+    const fromRepDB = fetch('/api/exercises/catalog'+query,{signal:controller.signal}).then(async response=>{
+      if (!response.ok) throw Error('Catalog unavailable')
+      const {entries}=await response.json() as {entries:CatalogEntry[]}
+      return entries.filter(item=>item.source.id==='repdb').map(item=>({
+        id:item.key.slice('repdb:'.length),name:item.name,equipment:item.equipmentLabel,description:item.steps.join('\n'),
+        source:'repdb',primary:item.muscles.primary.includes(selected),author:'',license:item.source.license,licenseUrl:item.source.licenseUrl ?? '',
+      })).sort((a,b)=>Number(b.primary)-Number(a.primary))
+    })
     void Promise.allSettled([fromRepDB,fromWger]).then(responses=>{
       if (controller.signal.aborted) return
       const results = responses.flatMap(result=>result.status==='fulfilled'?result.value:[])
@@ -94,6 +113,13 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
 
   return <>
     <section className="intro"><h1>Learning</h1><p>Choose a muscle to find exercises and learn how to do them.</p></section>
+    {linked && <section className="panel" aria-label="Linked exercise">
+      <h2>{linked.name}</h2><p>{linked.equipmentLabel}</p>
+      <ol>{linked.steps.map((step,index)=><li key={index}>{step}</li>)}</ol>
+      <p>{linked.safetyNote}</p>
+      <a href={linked.source.url}>{linked.source.name}</a>
+      <div className="actions"><button type="button" onClick={()=>onPick(linked.name)}>Select exercise</button><a href={"/form-check?exercise="+encodeURIComponent(linked.key)+"&name="+encodeURIComponent(linked.name)}>Check my form</a></div>
+    </section>}
     <div className="workspace learning-workspace">
       <section className="panel" aria-label="Muscle picker">
         <h2>Muscle map</h2>
@@ -115,6 +141,7 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
             <details><summary>How to perform</summary><ol>{steps.map(step => <li key={step}>{step}</li>)}</ol></details>
             <button type="button" onClick={() => onPick(name,coaching)}>Select exercise</button>
             {favoriteButton('coach:' + normalize(name),name)}
+            <a href={'/form-check?exercise='+encodeURIComponent('coach:'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''))+'&name='+encodeURIComponent(name)}>Check my form</a>
           </article>)}
           {additional.map(exercise => <article key={exercise.id} className="lesson">
             <h3>{exercise.name}</h3>
@@ -128,6 +155,7 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
               </p>
             </details>
             <button type="button" onClick={() => onPick(exercise.name)}>Select exercise</button>
+            {exercise.source==='repdb' && <a href={'/form-check?exercise='+encodeURIComponent('repdb:'+exercise.id)+'&name='+encodeURIComponent(exercise.name)}>Check my form</a>}
             {favoriteButton((exercise.source ?? 'wger') + ':' + exercise.id,exercise.name)}
           </article>)}
         </div>
@@ -142,6 +170,9 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
     </footer>
   </>
 }
+
+
+
 
 
 

@@ -24,3 +24,20 @@ Use Node.js 22.13 or newer. Apply supabase/migrations/202612080001_workout_accou
 Set OPENAI_API_KEY as a server-side variable in Vercel. OPENAI_WORKOUT_MODEL optionally overrides gpt-4.1-mini. The account page accepts training preferences, produces a structured draft, and saves it only when the user clicks Save plan. It uses a daily per-account generation limit. Test email delivery, workout generation, and access isolation with two test accounts before production release.
 
 
+## Personal training
+
+- /account saves a training profile, drafts catalog-linked plans, and activates one plan. Version 1 plans remain readable.
+- /workout opens the active plan, resumes an unfinished session, logs actual sets, and offers camera checks.
+- /form-check keeps the standalone squat analyzer and has a catalog exercise picker. Camera permissions require HTTPS or localhost.
+- /progress shows adherence, charts, the muscle map, weak-point suggestions, badges, and weekly reviews.
+
+Install with npm ci, copy .env.example to .env.local and run npm run dev. Account and training features use NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY. The plan and weekly review routes also use the server-only OPENAI_API_KEY and optional OPENAI_WORKOUT_MODEL. A service-role key is unnecessary for the training routes. Configure the Supabase sign-in redirect for the deployed origin.
+
+Apply supabase/migrations/202612090001_training_tracking.sql after the existing migrations before enabling the new training routes against that database. The migration is a single transaction. Use the two-account checks in SECURITY_AND_PRIVACY.md on staging before production rollout.
+
+npm run typecheck, npm run lint, npm test, and npm run build check the project. npm test discovers all TypeScript test files in tests, including the catalog, profiles, planning, progression, camera patterns, summaries, stats, weak points, and reviews.
+
+The catalog validates and caches RepDB on the server. The checked-in fallback consists of original COACH exercises. RepDB source data is fetched for in-app use. See LICENSES.md.
+
+Camera checks are approximate. Review the estimated joint angles and ranges, visibility and frame margins, knee gap, heel rise, hold timing, smoothing, and debouncing against real footage from both camera views. Limited analysis supplies approximate movement counts or timing without a form score.
+

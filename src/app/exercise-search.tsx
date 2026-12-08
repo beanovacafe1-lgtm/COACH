@@ -1,7 +1,7 @@
 'use client'
 import {useEffect,useState} from 'react'
 import {lessons} from '../engines/learning'
-import {normalizeExerciseName,repDB} from '../engines/repdb'
+import type {CatalogEntry} from '../engines/catalog'
 import type {ExerciseId} from '../engines/exercise'
 
 type Match = {name:string;coaching?:ExerciseId}
@@ -13,11 +13,11 @@ export default function ExerciseSearch({onPick}:{onPick:(name:string,id?:Exercis
     if(name.length<2) return
     const abort=new AbortController()
     const timer=setTimeout(async()=>{
-      const query = normalizeExerciseName(name)
-      const fromRepDB = repDB().then(items=>items
-        .filter(item=>query && normalizeExerciseName(item.name_en).includes(query))
-        .sort((a,b)=>Number(normalizeExerciseName(b.name_en)===query)-Number(normalizeExerciseName(a.name_en)===query))
-        .slice(0,12).map(item=>({name:item.name_en})))
+      const fromRepDB=fetch('/api/exercises/catalog?q='+encodeURIComponent(name),{signal:abort.signal}).then(async response=>{
+        if (!response.ok) throw Error('Catalog unavailable')
+        const {entries}=await response.json() as {entries:CatalogEntry[]}
+        return entries.filter(item=>item.name.toLowerCase().includes(name.toLowerCase())).slice(0,12).map(item=>({name:item.name}))
+      })
       const fromWger = fetch('/api/exercises/wger?name='+encodeURIComponent(name),{signal:abort.signal}).then(async response=>{
         if (!response.ok) throw Error('Search unavailable')
         const {results} = await response.json() as {results:Match[]}
@@ -39,6 +39,7 @@ export default function ExerciseSearch({onPick}:{onPick:(name:string,id?:Exercis
     </div>}
   </div>
 }
+
 
 
 

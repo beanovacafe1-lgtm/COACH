@@ -14,3 +14,14 @@ export const squatSources = {
 export type SourceKey = keyof typeof sources
 
 
+import type {CheckId} from '../../../engines/form/checks'
+
+// Principles come from the referenced technique guidance. COACH implements its own cues and estimates.
+export const formSources:Record<CheckId,readonly SourceKey[]>={
+  depthReached:['NSCA','ACE'], rangeOfMotion:['ACE','NSCA'], lockout:['NSCA'], torsoLean:['NASM','NSCA'],
+  straightLine:['ACE'], kneeInward:['NASM'], heelLift:['NASM'], elbowFlare:['ACE','NSCA'],
+  upperArmDrift:['ACE','NSCA'], shoulderShrug:['ACE'], momentumSwing:['NSCA'], leftRightSymmetry:['NASM'],
+  hipLevel:['ACE'], shoulderLevel:['ACE'], lateralLean:['ACE'], wristOverElbow:['NSCA'], limbExtension:['ACE'],
+  hipExtension:['NSCA'], tempoTooFast:['NSCA'], noElbowBend:['ACE'],
+}
+

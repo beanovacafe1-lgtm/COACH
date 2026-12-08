@@ -237,4 +237,26 @@ button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px #53610e; }
 .camera-coaching .camera-coaching-row strong{font-size:1.35rem;line-height:1.2}
 .camera-coaching details{margin-top:4px;font-size:.82rem}
 .camera-coaching summary{cursor:pointer}
+.workout-set{display:flex;gap:8px;align-items:end;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.workout-set label{display:grid;font-size:.85rem}
+.workout-set input{width:90px;min-height:40px}
+.coach-workspace{grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0}
+.coach-workspace li[aria-current=step]{background:var(--accent);color:#172013;border-radius:4px}
+.coach-workspace .feed[hidden]{display:none}
+.exercise-coach{margin-top:10px}
+@media(max-width:710px){.coach-workspace{grid-template-columns:1fr}}
+.form-badges{display:inline-flex;gap:4px;flex-wrap:wrap}.form-badges a{border:1px solid var(--line);border-radius:20px;padding:0 7px;font-size:.72rem;font-weight:700}
+.progress-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.progress-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin:12px 0}
+.progress-calendar span[data-status]{border:1px solid transparent;border-radius:5px;background:#e9e7dc}
+.progress-calendar span[data-status=trained]{background:#d5eaac}
+.progress-calendar span[data-status=missed]{background:#ffe3aa}
+.progress-calendar span[data-status=planned]{background:transparent;border-color:#818379}
+.progress-weekdays{padding:0;list-style:none}
+.progress-weekdays li{display:grid;grid-template-columns:6rem minmax(0,1fr) 2rem;gap:8px}
+.progress-weekdays meter{width:100%}
+.progress-chart{display:block;width:100%;max-height:180px}
+@media(max-width:710px){.progress-grid{grid-template-columns:1fr}}
+.training-muscle-map{display:block;width:100%;height:auto;background:#111923;border-radius:10px}.training-muscle-map g[role=button]{cursor:pointer}.training-muscle-map g:focus-visible ellipse{stroke:white;stroke-width:7}.progress-grid{margin-block:12px}
+.training-reminder{padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#eef3d5}
 
