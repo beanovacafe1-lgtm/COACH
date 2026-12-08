@@ -74,15 +74,6 @@
   line-height: .95;
   text-shadow: 0 4px 26px #111;
 }
-.gym-walk-copy a {
-  display: inline-flex;
-  gap: 12px;
-  padding: 11px 18px;
-  border-radius: 30px;
-  background: var(--accent);
-  color: #151913;
-  font-weight: 750;
-}
 #gym-training-floor, .gym-library-heading { scroll-margin-top: 20px; }
 .gym-library {
   display: grid;
@@ -162,7 +153,7 @@
   padding: clamp(8px, 2vw, 24px);
 }
 .gym-walk-copy .spotter-wordmark {
-  margin: 0 auto 12px;
+  margin: 0 auto;
   max-width: 810px;
   background: #171d13d9;
   border: 1px solid #657154;

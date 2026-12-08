@@ -269,7 +269,6 @@ export default function MotionLab() {
     {picking ? <><button type="button" className="secondary" onClick={() => setPicking(false)}>Back to Motion Lab</button><Learning onPick={chooseExercise}/></> : tab === 'learning' ? <Learning onPick={chooseExercise}/> : <>
     <GymWalk>
       <SpotterWordmark/>
-      <a href="#gym-training-floor">Scroll to enter <span aria-hidden="true">↓</span></a>
     </GymWalk>
     <section id="gym-training-floor" className="intro training-hero" onPointerMove={event => {
       if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
