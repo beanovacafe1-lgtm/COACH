@@ -1,0 +1,35 @@
+{
+  "name": "coach-motion-lab",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "tsx --test tests/biomechanics.test.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "4.0.130",
+    "@mediapipe/tasks-vision": "0.10.22-rc.20250304",
+    "@supabase/supabase-js": "2.120.0",
+    "ai": "7.1.1",
+    "lucide-react": "latest",
+    "next": "16.5.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "three": "0.187.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "0.187.0",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "16.5.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.9.0"
+  }
+}
+

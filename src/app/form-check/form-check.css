@@ -1,0 +1,15 @@
+.form-check .form-check-grid{align-items:start}
+.form-check .form-camera{min-height:220px}
+.form-check .form-camera .feed[hidden]{display:none}
+.form-check .form-actions{margin-top:12px}
+.form-check .form-setup fieldset{border:1px solid var(--line);border-radius:10px;margin:0;padding:8px 12px;display:flex;flex-wrap:wrap;gap:12px}
+.form-check .form-setup label{display:inline-flex;align-items:center;gap:6px}
+.form-check .form-setup input{accent-color:#506713}
+.form-check .form-setup ol{padding-inline-start:1.3rem}
+.form-check .form-setup p:last-child,.form-check .form-about p:last-child,.form-check .form-summary li p{margin-bottom:0}
+.form-check .form-badges{display:inline-flex;gap:4px;flex-wrap:wrap}
+.form-check .form-badges a{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:0 7px;font-size:.72rem;font-weight:700}
+.form-check :is(.form-summary,.form-about){margin-top:16px}
+.form-check .form-about summary{cursor:pointer;font-weight:700;margin-bottom:8px}
+.form-check .form-error{color:#a22730;margin:10px 0 0}
+
