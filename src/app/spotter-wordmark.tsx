@@ -27,11 +27,14 @@ export default function SpotterWordmark() {
           <circle cx="0" cy="-42" r="55" strokeDasharray="4 7"/>
           <circle cx="0" cy="-42" r="48" opacity=".55"/>
           <g className="spotter-pose">
-            <path d="M4-61L-8-44L7-35L-6-17M-8-44L15-51L24-41M7-35Q-8-36-8-25"/>
-            <circle cx="7" cy="-69" r="6"/>
-            <circle cx="-8" cy="-44" r="3"/>
-            <circle cx="7" cy="-35" r="3"/>
-            <text x="18" y="-22">90°</text>
+            <path className="spotter-squat-body" strokeLinecap="round" strokeLinejoin="round" d="M3 -59 L0 -55 L-10 -42 L16 -34 L8 -9 L21 -9 M0 -55 L14 -52 L31 -52"/>
+            <circle className="spotter-squat-head" cx="6" cy="-65" r="6"/>
+            <circle className="spotter-squat-hip" cx="-10" cy="-42" r="3"/>
+            <circle className="spotter-squat-knee" cx="16" cy="-34" r="3"/>
+            <g className="spotter-squat-angle">
+              <path d="M8 -37 A9 9 0 0 0 13 -26"/>
+              <text x="20" y="-18">90°</text>
+            </g>
           </g>
         </g>}
       </g>)}

@@ -192,14 +192,23 @@
   stroke: none;
   font: 700 13px ui-monospace, monospace;
 }
-.spotter-pose { transform-origin: 7px -35px; }
 @media (prefers-reduced-motion: no-preference) {
   .spotter-letter { animation: spotter-letter-in .25s var(--spotter-delay) ease-out both; }
   .spotter-tracking polyline { animation: spotter-connect .5s calc(var(--spotter-delay) + 160ms) ease-out both; }
   .spotter-tracking circle, .spotter-target {
     animation: spotter-point-in .3s calc(var(--spotter-delay) + 300ms) ease-out both;
   }
-  .spotter-pose { animation: spotter-pose-shift 1.1s .9s ease-in-out 2 alternate; }
+  @supports (d: path("M0 0")) {
+    .spotter-squat-body, .spotter-squat-head, .spotter-squat-hip,
+    .spotter-squat-knee, .spotter-squat-angle {
+      animation: var(--squat-motion) 2.6s .9s ease-in-out 2 both;
+    }
+    .spotter-squat-body { --squat-motion: spotter-squat-body; }
+    .spotter-squat-head { --squat-motion: spotter-squat-head; }
+    .spotter-squat-hip { --squat-motion: spotter-squat-hip; }
+    .spotter-squat-knee { --squat-motion: spotter-squat-knee; }
+    .spotter-squat-angle { --squat-motion: spotter-squat-angle; }
+  }
   .spotter-scan { animation: spotter-scan 1.6s .2s ease-out both; }
 }
 @keyframes spotter-letter-in {
@@ -210,7 +219,26 @@
   to { stroke-dasharray: 1; stroke-dashoffset: 0; }
 }
 @keyframes spotter-point-in { from { opacity: 0; } }
-@keyframes spotter-pose-shift { to { transform: rotate(-12deg) translateY(4px); } }
+@keyframes spotter-squat-body {
+  0%, 100% { d: path("M6 -80 L6 -76 L6 -56 L8 -33 L8 -9 L21 -9 M6 -76 L17 -64 L31 -64"); }
+  45%, 55% { d: path("M3 -59 L0 -55 L-10 -42 L16 -34 L8 -9 L21 -9 M0 -55 L14 -52 L31 -52"); }
+}
+@keyframes spotter-squat-head {
+  0%, 100% { transform: translateY(-21px); }
+  45%, 55% { transform: none; }
+}
+@keyframes spotter-squat-hip {
+  0%, 100% { transform: translate(16px,-14px); }
+  45%, 55% { transform: none; }
+}
+@keyframes spotter-squat-knee {
+  0%, 100% { transform: translate(-8px,1px); }
+  45%, 55% { transform: none; }
+}
+@keyframes spotter-squat-angle {
+  0%, 33%, 67%, 100% { opacity: 0; }
+  45%, 55% { opacity: 1; }
+}
 @keyframes spotter-scan {
   from { opacity: 0; }
   25% { opacity: .55; }
