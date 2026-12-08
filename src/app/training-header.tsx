@@ -8,7 +8,7 @@ type TrainingTab = 'lab' | 'learning' | 'account' | 'workout' | 'progress'
 export default function TrainingHeader({active,onSelect,children}:{active:TrainingTab;onSelect?:(tab:'lab'|'learning')=>void;children?:ReactNode}) {
   return <header className="top training-header">
     <Link className="brand" href="/"><Activity size={24}/> COACH</Link>
-    <nav className="top-nav training-nav" data-tab={active} aria-label="Training sections">
+    <nav className="training-nav" aria-label="Training sections">
       {(['lab','learning'] as const).map(tab => {
         const label = tab === 'lab' ? 'Motion Lab' : 'Learning'
         return onSelect
