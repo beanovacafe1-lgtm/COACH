@@ -31,8 +31,8 @@ button, .file { color: #171914; border-radius: 8px; }
 button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px #53610e; }
 .training-hero { display: grid; grid-template-columns: 1.05fr 1fr; overflow: hidden; margin: 22px 0 26px; background: #171a14; color: #fcfff2; border-radius: 14px; }
 .hero-copy { position: relative; z-index: 1; padding: clamp(25px,5vw,72px); align-self: center; }
-.training-hero h1 { font-size: clamp(2.6rem,6.9vw,7.2rem); line-height: .88; letter-spacing: -.083em; font-weight: 900; margin-bottom: 20px; }
-.training-hero h1 span { color: var(--accent); }
+.training-hero .gym-training-title { font-size: clamp(2.6rem,6.9vw,7.2rem); line-height: .88; letter-spacing: -.083em; font-weight: 900; margin-bottom: 20px; }
+.training-hero .gym-training-title span { color: var(--accent); }
 .training-hero p { color: #daddd3; max-width: 31ch; font-size: clamp(1rem,1.6vw,1.18rem); margin-bottom: 24px; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .hero-button { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; color: #16190e; background: var(--accent); font-weight: 750; text-decoration: none; }
@@ -158,8 +158,8 @@ button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px #53610e; }
 .account-link { display:inline-flex;align-items:center;min-height:42px;padding:6px 12px;border:1px solid var(--text);background:var(--accent);text-decoration:none; }
 .training-hero { display:block; background:var(--bg); color:var(--text); border:4px double var(--text); border-radius:0; padding:clamp(12px,2.4vw,32px); margin-top:clamp(18px,4vw,44px); }
 .training-hero .hero-copy { text-align:center; padding:clamp(22px,5vw,65px) 6px 24px; }
-.training-hero h1 { font-family:Rockwell,"Roboto Slab",Georgia,serif; font-size:clamp(3.35rem,11vw,10rem); font-weight:900; line-height:.86; letter-spacing:-.075em; margin:0 0 22px; }
-.training-hero h1 em { font-style:normal; color:var(--text); background:linear-gradient(transparent 79%,var(--accent) 79%,var(--accent) 96%,transparent 96%); }
+.training-hero .gym-training-title { font-family:Rockwell,"Roboto Slab",Georgia,serif; font-size:clamp(3.35rem,11vw,10rem); font-weight:900; line-height:.86; letter-spacing:-.075em; margin:0 0 22px; }
+.training-hero .gym-training-title em { font-style:normal; color:var(--text); background:linear-gradient(transparent 79%,var(--accent) 79%,var(--accent) 96%,transparent 96%); }
 .training-hero .hero-kicker { display:inline-block; margin-bottom:clamp(22px,3vw,42px); padding:5px 12px; border:1px solid var(--text); background:var(--accent); color:var(--text); font-weight:800; font-size:.76rem; letter-spacing:.16em; text-transform:uppercase; }
 .training-hero .hero-description { color:var(--muted); max-width:52ch; margin:0 auto 18px; }
 .training-hero .hero-actions { justify-content:center; }
@@ -167,7 +167,7 @@ button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px #53610e; }
 .training-hero .hero-actions button { background:transparent; color:var(--text); }
 .training-hero .hero-art { width:100%; min-height:clamp(300px,42vw,485px); border:1px solid var(--text); }
 .training-hero .hero-model-loading { color:#e4e9da; }
-@media(max-width:540px){.training-hero h1{font-size:clamp(2.8rem,12vw,4.6rem)}.training-hero .hero-art{min-height:340px}}
+@media(max-width:540px){.training-hero .gym-training-title{font-size:clamp(2.8rem,12vw,4.6rem)}.training-hero .hero-art{min-height:340px}}
 
 .reference-notes{margin:12px 0;font-size:.9rem;color:var(--muted)}.reference-notes summary{cursor:pointer;font-weight:700;color:var(--text)}.reference-notes a{color:#405511}.reference-notes p{margin:8px 0}
 .barbell-lift-group{display:inline-flex;gap:6px;align-items:center}.barbell-buttons .barbell-add-next{width:42px;justify-content:center;padding:0;background:#17191d;color:white;font-size:1.45rem}
@@ -261,4 +261,3 @@ button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px #53610e; }
 .training-muscle-map{display:block;width:100%;height:auto;background:#111923;border-radius:10px}.training-muscle-map g[role=button]{cursor:pointer}.training-muscle-map g:focus-visible ellipse{stroke:white;stroke-width:7}.progress-grid{margin-block:12px}
 .training-reminder{padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#eef3d5}
 .lesson-actions{gap:8px;margin-top:10px}.lesson-actions button{margin:0}.lesson-actions .form-check-link{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 14px;color:var(--text);font-weight:750;text-decoration:none}.lesson-actions .form-check-link:focus-visible{outline:2px solid var(--text);outline-offset:3px}
-

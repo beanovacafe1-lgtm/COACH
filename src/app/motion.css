@@ -30,12 +30,12 @@
     translate: var(--hero-pointer-x, 0px) var(--hero-pointer-y, 0px);
     transition: translate .38s var(--coach-motion-ease);
   }
-  .training-hero h1 > :is(span, em) {
+  .training-hero .gym-training-title > :is(span, em) {
     display: inline-block;
     animation: coach-title-in .76s var(--coach-motion-ease) both;
   }
-  .training-hero h1 > span { animation-delay: 65ms; }
-  .training-hero h1 > em { animation-delay: 150ms; }
+  .training-hero .gym-training-title > span { animation-delay: 65ms; }
+  .training-hero .gym-training-title > em { animation-delay: 150ms; }
   .training-hero :is(.hero-kicker, .hero-description, .hero-actions) {
     animation: coach-surface-in .62s var(--coach-motion-ease) both;
   }
@@ -83,5 +83,4 @@
     }
   }
 }
-
 

@@ -15,7 +15,7 @@ const aliases:Record<string,string[]> = {
   bicepscurl:['dumbbell curl','dumbbell biceps curl','dumbbell bicep curl'],
 }
 
-export default function ExerciseDemo({name,exercise}:{name:string;exercise:ExerciseId|''}) {
+export default function ExerciseDemo({name,exercise,fallbackDescription}:{name:string;exercise:ExerciseId|'';fallbackDescription?:string}) {
   const [animated,setAnimated] = useState<{name:string;data:ExerciseMedia|null}|null>(null)
   const [illustrated,setIllustrated] = useState<{name:string;data:Illustration|null}|null>(null)
   const [peak,setPeak] = useState(false)
@@ -63,10 +63,11 @@ export default function ExerciseDemo({name,exercise}:{name:string;exercise:Exerc
     </div>}
     {ready && !motion && !pose && exercise==='pushup' && <PushUpAnatomy/>}
     {name && !motion && !pose && (!ready || exercise!=='pushup') && <p role="status">{ready?'No visual demonstration is available.':'Looking up the exercise…'}</p>}
-    {(steps.length>0 || tips.length>0 || exercise==='squat') && <details className="exercise-guide" open>
+    {(steps.length>0 || tips.length>0 || exercise==='squat' || fallbackDescription) && <details className="exercise-guide" open>
       <summary>How to perform</summary>
       <div className="exercise-guide-content">
         {steps.length>0 && <ol>{steps.map((step,index)=><li key={index}>{step}</li>)}</ol>}
+        {!steps.length && fallbackDescription && <p className="exercise-description">{fallbackDescription}</p>}
         {exercise==='squat' && <p className="exercise-angle-note"><strong>Knee angle</strong> The angle between your thigh and shin gets smaller as you lower and opens as you stand.</p>}
         {tips.length>0 && <div className="exercise-guide-tips"><h4>Form tips</h4><ul>{tips.map((tip,index)=><li key={index}>{tip}</li>)}</ul></div>}
       </div>
@@ -74,4 +75,3 @@ export default function ExerciseDemo({name,exercise}:{name:string;exercise:Exerc
     {motion && <small className="exercise-demo-credit">Animation by <a href="https://oss.exercisedb.dev/docs">ExerciseDB by AscendAPI</a></small>}
   </section>
 }
-

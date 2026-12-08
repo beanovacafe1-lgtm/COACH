@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Dumbbell } from 'lucide-react'
+import ExerciseDemo from './exercise-demo'
 import SportsSearch from './sports-search'
 import dynamic from 'next/dynamic'
 import { accountClient, useAccountSession } from '../engines/account'
@@ -76,6 +78,10 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
   },[])
 
   const [selected, setSelected] = useState<Muscle|null>('chest')
+  const [activeExercise, setActiveExercise] = useState<string|null>(null)
+  const libraryHeading=useRef<HTMLHeadingElement>(null)
+  const detailHeading=useRef<HTMLHeadingElement>(null)
+  const shelfButtons=useRef(new Map<string, HTMLButtonElement>())
   const [selectionRevision, setSelectionRevision] = useState(0)
   const [catalog, setCatalog] = useState<WgerResult|null>(null)
   const [retry, setRetry] = useState(0)
@@ -117,6 +123,41 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
     return true
   })
 
+  const library = [
+    ...matches.map(({name,equipment,targets,steps,coaching}) => ({
+      key:'coach:'+normalize(name), name, equipment, coaching,
+      description:steps.join('\n'), targets:targets.map(id=>muscles[id]).join(', '),
+      formKey:'coach:'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),
+    })),
+    ...additional.map(exercise=>({
+      key:(exercise.source ?? 'wger')+':'+exercise.id, name:exercise.name, equipment:exercise.equipment,
+      coaching:undefined, description:exercise.description, targets:exercise.primary?'Primary muscle':'Secondary muscle',
+      formKey:exercise.source==='repdb'?'repdb:'+exercise.id:undefined,
+      source:exercise.source==='repdb'?undefined:exercise,
+    })),
+  ]
+  const index=library.findIndex(item=>item.key===activeExercise)
+  const active=library[index]
+
+  function chooseMuscle(muscle:Muscle|null, fromButton=false) {
+    setActiveExercise(null)
+    setSelected(muscle)
+    if (fromButton) setSelectionRevision(value=>value+1)
+    if (muscle && window.matchMedia('(max-width: 850px)').matches) {
+      requestAnimationFrame(()=>libraryHeading.current?.scrollIntoView({block:'start'}))
+    }
+  }
+
+  function openExercise(key:string) {
+    setActiveExercise(key)
+    requestAnimationFrame(()=>detailHeading.current?.focus())
+  }
+
+  function closeExercise(key:string) {
+    setActiveExercise(null)
+    requestAnimationFrame(()=>shelfButtons.current.get(key)?.focus())
+  }
+
   return <>
     <section className="intro"><h1>Learning</h1><p>Choose a muscle to find exercises and learn how to do them.</p></section>
     {linked && <section className="panel" aria-label="Linked exercise">
@@ -129,47 +170,43 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
     <div className="workspace learning-workspace">
       <section className="panel" aria-label="Muscle picker">
         <h2>Muscle map</h2>
-        <MuscleViewer selected={selected} onSelect={setSelected} selectionRevision={selectionRevision}/>
+        <MuscleViewer selected={selected} onSelect={chooseMuscle} selectionRevision={selectionRevision}/>
         <div className="muscle-options" aria-label="Muscle groups">
-          {(Object.keys(muscles) as Muscle[]).map(id => <button key={id} type="button" className="secondary" aria-pressed={selected === id} onClick={() => {setSelected(id);setSelectionRevision(value => value + 1)}}>{muscles[id]}</button>)}
+          {(Object.keys(muscles) as Muscle[]).map(id => <button key={id} type="button" className="secondary" aria-pressed={selected === id} onClick={() => chooseMuscle(id,true)}>{muscles[id]}</button>)}
         </div>
       </section>
       <section className="panel" aria-label="Exercises for the selected muscle">
-        <h2 aria-live="polite">{selected ? <>{muscles[selected]} exercises <span className="lesson-count">· {matches.length + additional.length}</span></> : 'Exercises'}</h2>
+        <h2 ref={libraryHeading} className="gym-library-heading" aria-live="polite">{selected ? <>{muscles[selected]} exercises <span className="lesson-count">· {library.length}</span></> : 'Exercises'}</h2>
         {!selected && <p>No exercises are linked to this selection. Choose a muscle group to browse its exercises.</p>}
         {favoriteNotice && session && <p role="status">{favoriteNotice}</p>}
-        {selected && <details key={selected} className="exercise-folder" open>
-          <summary className="exercise-folder-tab"><span>{muscles[selected]} exercises</span><span>{matches.length + additional.length}</span></summary>
-          <div className="lesson-list exercise-folder-papers">
-          {matches.map(({name,equipment,targets,steps,coaching}) => <article key={name} className="lesson">
-            <h3>{name}</h3>
-            <p>{equipment} · {targets.map(id => muscles[id]).join(', ')}</p>
-            <details><summary>How to perform</summary><ol>{steps.map(step => <li key={step}>{step}</li>)}</ol></details>
-            <div className="actions lesson-actions">
-              <button type="button" onClick={() => onPick(name,coaching)}>Select exercise</button>
-              {favoriteButton('coach:' + normalize(name),name)}
-              <FormCheckLink exerciseKey={'coach:'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')} name={name}/>
-            </div>
-          </article>)}
-          {additional.map(exercise => <article key={exercise.id} className="lesson">
-            <h3>{exercise.name}</h3>
-            <p>{exercise.equipment && exercise.equipment + ' · '}{exercise.primary ? 'Primary muscle' : 'Secondary muscle'}</p>
-            <details>
-              <summary>{exercise.description ? 'How to perform' : 'Exercise details'}</summary>
-              {exercise.description && <p className="exercise-description">{exercise.description}</p>}
-              {exercise.source !== 'repdb' && <p className="exercise-source"><a href={`https://wger.de/api/v2/exerciseinfo/${exercise.id}/`}>wger source</a>
-                {exercise.author && <> · {exercise.author}</>}
-                {exercise.licenseUrl && <> · <a href={exercise.licenseUrl}>{exercise.license || 'License'}</a></>}
-              </p>}
-            </details>
-            <div className="actions lesson-actions">
-              <button type="button" onClick={() => onPick(exercise.name)}>Select exercise</button>
-              {favoriteButton((exercise.source ?? 'wger') + ':' + exercise.id,exercise.name)}
-              {exercise.source==='repdb' && <FormCheckLink exerciseKey={'repdb:'+exercise.id} name={exercise.name}/>}
-            </div>
-          </article>)}
-        </div>
-        </details>}
+        {active ? <article className="gym-exercise-detail" key={active.key}>
+          <button type="button" className="secondary" onClick={()=>closeExercise(active.key)}>← Back to exercises</button>
+          <h3 ref={detailHeading} tabIndex={-1}>{active.name}</h3>
+          <p>{[active.equipment,active.targets].filter(Boolean).join(' · ')}</p>
+          <ExerciseDemo name={active.name} exercise={active.coaching ?? ''} fallbackDescription={active.description}/>
+          {'source' in active && active.source && <p className="exercise-source">
+            <a href={`https://wger.de/api/v2/exerciseinfo/${active.source.id}/`}>wger source</a>
+            {active.source.author && <> · {active.source.author}</>}
+            {active.source.licenseUrl && <> · <a href={active.source.licenseUrl}>{active.source.license || 'License'}</a></>}
+          </p>}
+          <div className="actions lesson-actions">
+            <button type="button" onClick={()=>onPick(active.name,active.coaching)}>Select exercise</button>
+            {favoriteButton(active.key,active.name)}
+            {active.formKey && <FormCheckLink exerciseKey={active.formKey} name={active.name}/>}
+          </div>
+          <nav className="gym-exercise-pagination" aria-label="Browse exercises">
+            <button type="button" className="secondary" disabled={index===0} onClick={()=>openExercise(library[index-1].key)}>← Previous</button>
+            <button type="button" className="secondary" disabled={index===library.length-1} onClick={()=>openExercise(library[index+1].key)}>Next →</button>
+          </nav>
+        </article> : selected && library.length>0 && <ul key={selected} className="gym-library" aria-label={muscles[selected]+' exercise library'}>
+          {library.map((item,index)=><li key={item.key} style={{animationDelay:Math.min(index,8)*45+'ms'}}>
+            <button type="button" ref={node=>{if(node) shelfButtons.current.set(item.key,node);else shelfButtons.current.delete(item.key)}} onClick={()=>openExercise(item.key)}>
+              <span className="gym-shelf-icon"><Dumbbell aria-hidden="true" size={26}/></span>
+              <strong>{item.name}</strong>
+              {item.equipment && <small>{item.equipment}</small>}
+            </button>
+          </li>)}
+        </ul>}
         {selected && !current && <p className="exercise-list-status" role="status">Loading more exercises…</p>}
         {current?.status === 'error' && <div className="exercise-list-status"><p>More exercises are temporarily unavailable.</p><button type="button" className="secondary" onClick={() => {setCatalog(null);setRetry(value => value+1)}}>Retry</button></div>}
         {selected && current?.status === 'ready' && matches.length + additional.length === 0 && <p>No exercises found for this muscle.</p>}
@@ -181,7 +218,6 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
     </footer>
   </>
 }
-
 
 
 
