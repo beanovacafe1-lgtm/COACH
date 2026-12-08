@@ -1,5 +1,5 @@
 import {createClient} from '@supabase/supabase-js'
-import {createOpenAI} from '@ai-sdk/openai'
+import {trainingModel} from '../../../../engines/training-model'
 import {generateText,Output} from 'ai'
 import {loadCatalog} from '../../../../engines/catalog'
 import {trainingSignals} from '../../../../engines/training-data'
@@ -8,8 +8,8 @@ import {candidateExercises,isHold,plannerInput,planConfig,planOutput,validatePla
 export async function POST(request:Request) {
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL
   const key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  const apiKey=process.env.OPENAI_API_KEY
-  if (!url||!key||!apiKey) return Response.json({error:'Workout planning is awaiting setup.'},{status:503})
+  const model=trainingModel()
+  if (!url||!key||!model) return Response.json({error:'Workout planning is awaiting setup.'},{status:503})
   const token=request.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1]
   if (!token) return Response.json({error:'Sign in first.'},{status:401})
   const db=createClient(url,key,{global:{headers:{Authorization:'Bearer '+token}},auth:{persistSession:false,autoRefreshToken:false}})
@@ -31,8 +31,6 @@ export async function POST(request:Request) {
     profile,hasMovementRestrictions:!!injuries,recent:signals?.recent,techniqueFocus:detected.filter(point=>point.kind==="form").map(point=>({pattern:point.pattern,check:point.check})),
     entries:candidates.map(item=>({key:item.key,name:item.name,primary:item.muscles.primary,hold:isHold(item.pattern),pattern:item.pattern})),
   }
-  const openai=createOpenAI({apiKey})
-  const model=openai(process.env.OPENAI_WORKOUT_MODEL||'gpt-4.1-mini')
   for(let attempt=0;attempt<2;attempt++){
     try {
       const {output}=await generateText({
@@ -49,5 +47,6 @@ export async function POST(request:Request) {
   }
   return Response.json({error:'Could not generate a plan that matched your profile. Try again.'},{status:502})
 }
+
 
 

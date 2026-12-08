@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import SportsSearch from './sports-search'
 import dynamic from 'next/dynamic'
 import { accountClient, useAccountSession } from '../engines/account'
 const MuscleViewer = dynamic(() => import('./muscle-viewer'), {ssr:false, loading:() => <p role='status'>Loading 3D viewer...</p>})
@@ -165,11 +166,13 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
         {selected && current?.status === 'ready' && matches.length + additional.length === 0 && <p>No exercises found for this muscle.</p>}
       </section>
     </div>
+    <SportsSearch/>
     <footer className="exercise-list-status">
       <small><a href="https://repdb.co/">Exercise data by RepDB (repdb.co)</a> · <a href="https://github.com/Charleeh/ecorche/blob/320805e06aee51e2e6f6b22533eb2a59d43f2d4d/ATTRIBUTION.md">Écorché by Charleeh</a> · Based on BodyParts3D and Z-Anatomy · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></small>
     </footer>
   </>
 }
+
 
 
 

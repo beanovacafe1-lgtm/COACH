@@ -1,4 +1,4 @@
-import {createOpenAI} from '@ai-sdk/openai'
+import {trainingModel} from '../../../../engines/training-model'
 import {generateText,Output} from 'ai'
 import {z} from 'zod'
 import {trainingClient} from '../../../../engines/training-data'
@@ -25,8 +25,8 @@ function zonedDate(time:string|Date,formatter:Intl.DateTimeFormat) {
 export async function POST(request:Request) {
   const db=await trainingClient(request)
   if(!db) return Response.json({error:'Sign in to generate a review.'},{status:401})
-  const apiKey=process.env.OPENAI_API_KEY
-  if(!apiKey) return Response.json({error:'Weekly reviews are awaiting setup.'},{status:503})
+  const model=trainingModel()
+  if(!model) return Response.json({error:'Weekly reviews are awaiting setup.'},{status:503})
   const input=z.object({timeZone:z.string().min(1).max(limits.maxZone)}).safeParse(await request.json().catch(()=>null))
   if(!input.success) return Response.json({error:'Set your local time zone.'},{status:400})
   let formatter:Intl.DateTimeFormat
@@ -56,7 +56,7 @@ export async function POST(request:Request) {
   if(quota.error||!quota.data) return Response.json({error:quota.error?'Weekly reviews are temporarily unavailable.':'You have reached today’s review limit.'},{status:quota.error?503:429})
   try {
     const result=await generateText({
-      model:createOpenAI({apiKey})(process.env.OPENAI_WORKOUT_MODEL||'gpt-4.1-mini'),
+      model,
       output:Output.object({schema:output}),maxRetries:0,maxOutputTokens:350,abortSignal:AbortSignal.timeout(limits.timeout),
       system:'Write two short, encouraging English sentences derived only from the supplied numeric training aggregates and goal. Every claim must follow directly from the numbers. Null means unmeasured. Do not diagnose, infer injuries, or provide load, set, rep, or treatment prescriptions. Choose one focus label that matches the data.',
       prompt:JSON.stringify({goal:profile.data?.goal??'General fitness',...metrics}),
@@ -67,4 +67,5 @@ export async function POST(request:Request) {
     return Response.json(saved.data)
   } catch {return Response.json({error:'Could not generate the weekly review.'},{status:502})}
 }
+
 

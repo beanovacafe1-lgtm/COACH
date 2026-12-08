@@ -41,3 +41,9 @@ The catalog validates and caches RepDB on the server. The checked-in fallback co
 
 Camera checks are approximate. Review the estimated joint angles and ranges, visibility and frame margins, knee gap, heel rise, hold timing, smoothing, and debouncing against real footage from both camera views. Limited analysis supplies approximate movement counts or timing without a form score.
 
+## Gemini and sports references
+
+Set GEMINI_API_KEY on the server to use Gemini for workout plans and weekly reviews. GEMINI_WORKOUT_MODEL is optional. The OpenAI configuration remains available when Gemini is not configured.
+
+Set SERPAPI_API_KEY on the server to enable Search sports references in Learning. The search uses predefined exercise topics and only displays HTTPS links on the NASM, ACE, NSCA, and ACSM domains. Results are reference links and are not used as planner inputs.
+
