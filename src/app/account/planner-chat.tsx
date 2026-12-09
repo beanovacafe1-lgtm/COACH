@@ -65,8 +65,7 @@ export default function PlannerChat({token,busy,onDraft}:{token:string;busy:bool
     input.current?.focus()
   }
 
-  return <section className="planner-chat" aria-labelledby="planner-chat-title">
-    <h3 id="planner-chat-title">Plan with Gemini</h3>
+  return <section className="planner-chat" aria-label="Workout planner chat">
     <div ref={log} className="planner-chat-log" role="log" aria-label="Workout chat">
       {messages.map((message,index)=><p key={index} className={message.role==='user'?'planner-chat-user':undefined}>{message.content}</p>)}
     </div>
