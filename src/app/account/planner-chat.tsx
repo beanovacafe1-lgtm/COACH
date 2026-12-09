@@ -3,9 +3,9 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 import {ArrowUp,Dumbbell,Plus,Square} from 'lucide-react'
 import {equipmentTags} from '../../engines/catalog'
-import type {PlannerInput} from '../../engines/planner'
+import {nextIntake,quickPreference,type ChatPreferences,type ChatSettings} from '../../engines/planner-chat-intake'
 
-export type ChatSettings=Omit<PlannerInput,'injuries'|'weak_points'>
+export type {ChatSettings} from '../../engines/planner-chat-intake'
 type Message={role:'assistant'|'user';content:string}
 const first:Message={role:'assistant',content:'Tell me your fitness goal and how often you can train. I’ll ask for anything else I need to draft your plan.'}
 
@@ -15,6 +15,8 @@ export default function PlannerChat({token,busy,onDraft}:{token:string;busy:bool
   const [waiting,setWaiting]=useState(false)
   const [error,setError]=useState('')
   const [settings,setSettings]=useState<ChatSettings|null>(null)
+  const [preferences,setPreferences]=useState<ChatPreferences>({})
+  const [injury,setInjury]=useState(false)
   const log=useRef<HTMLDivElement>(null)
   const input=useRef<HTMLTextAreaElement>(null)
   const toolsMenu=useRef<HTMLDetailsElement>(null)
@@ -26,9 +28,19 @@ export default function PlannerChat({token,busy,onDraft}:{token:string;busy:bool
     event.preventDefault()
     const content=value.trim()
     if(!content||request.current||busy) return
+    const pending:Message[]=[...messages,{role:'user',content}]
+    const quick=injury ? null : quickPreference(content,preferences)
+    if(quick) {
+      const next=nextIntake(quick)
+      setError('')
+      setValue('')
+      setMessages([...pending,{role:'assistant',content:next.reply}])
+      setPreferences(quick)
+      setSettings('settings' in next ? next.settings??null : null)
+      return
+    }
     const controller=new AbortController()
     request.current=controller
-    const pending:Message[]=[...messages,{role:'user',content}]
     setError('')
     setWaiting(true)
     try {
@@ -36,12 +48,16 @@ export default function PlannerChat({token,busy,onDraft}:{token:string;busy:bool
         method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},
         body:JSON.stringify(pending.slice(-21)),signal:controller.signal,
       })
-      const data=await response.json() as {reply?:string;settings?:ChatSettings;error?:string}
+      const data=await response.json() as {reply?:string;settings?:ChatSettings;preferences?:ChatPreferences;injury?:boolean;error?:string}
       if(!response.ok||!data.reply) throw new Error(data.error||'Could not send your message.')
       if(controller.signal.aborted) return
       setValue('')
       setMessages([...pending,{role:'assistant',content:data.reply}])
       setSettings(data.settings??null)
+      if(data.preferences) {
+        setPreferences(data.preferences)
+        setInjury(false)
+      } else if(data.injury) setInjury(true)
     } catch (cause) {
       if(!controller.signal.aborted) {
         setValue(content)
