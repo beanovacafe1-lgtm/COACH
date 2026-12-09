@@ -125,7 +125,7 @@ export default function AccountPage() {
     {owner && <TrainingReminder key={owner} owner={owner}/> }
     {session && <div className="workspace account-workspace">
       <section className="panel account-planner">
-        <h2>AI workout planner</h2>
+        <h2>Workout planner</h2>
         <PlannerChat key={session.user.id} token={session.access_token} busy={busy} onDraft={settings=>void draftPlan(settings)}/>
         <p>Review this general training plan before exercising. Stop if you feel pain.</p>
         {profile?.injuries && <p role="status">This planner cannot diagnose or recommend injury treatment. Ask a qualified clinician which exercises are appropriate.</p>}
