@@ -24,7 +24,7 @@ export default function AccountPage() {
   const [notice,setNotice] = useState('')
   const [busy,setBusy] = useState(false)
   const [draft,setDraft] = useState<{owner:string;plan:PlanV2}|null>(null)
-  const [snapshot,setSnapshot] = useState<{owner:string;plans:Saved[];favorites:{exercise_key:string;name:string}[]}|null>(null)
+  const [snapshot,setSnapshot] = useState<{owner:string;plans:Saved[]|null;favorites:{exercise_key:string;name:string}[]|null}|null>(null)
   const owner = session?.user.id
   const profile=savedProfile?.owner===owner?savedProfile?.profile:null
   const onProfile=useCallback((next:TrainingProfile)=>{if(owner)setSavedProfile({owner,profile:next})},[owner])
@@ -39,8 +39,7 @@ export default function AccountPage() {
       db.from('coach_favorites').select('exercise_key,name').order('name'),
     ]).then(([plans,favorites]) => {
       if (!active) return
-      if (plans.error || favorites.error) setNotice('Could not load your saved workouts or favorites.')
-      else setSnapshot({owner,plans:plans.data,favorites:favorites.data})
+      setSnapshot({owner,plans:plans.data,favorites:favorites.data})
     })
     return () => {active = false}
   },[owner])
@@ -98,7 +97,7 @@ export default function AccountPage() {
     const {data,error} = await db.from('coach_workout_plans').insert({plan:activeDraft.plan,plan_version:2}).select('id,plan,plan_version,is_active').single()
     setBusy(false)
     if (error) {setNotice('Could not save your plan.');return}
-    setSnapshot(previous => ({owner,plans:[data,...(previous?.owner === owner ? previous.plans : [])],favorites:previous?.owner === owner ? previous.favorites : []}))
+    setSnapshot(previous => ({owner,plans:[data,...(previous?.owner === owner ? previous.plans ?? [] : [])],favorites:previous?.owner === owner ? previous.favorites : null}))
     setDraft(null)
     setNotice('Plan saved.')
   }
@@ -109,7 +108,7 @@ export default function AccountPage() {
     const {data,error}=await db.rpc('set_active_coach_plan',{target:id})
     setBusy(false)
     if (error || !data) {setNotice('Could not activate this plan.');return}
-    setSnapshot(current=>current?.owner===owner?{...current,plans:current.plans.map(plan=>({...plan,is_active:plan.id===id}))}:current)
+    setSnapshot(current=>current?.owner===owner&&current.plans?{...current,plans:current.plans.map(plan=>({...plan,is_active:plan.id===id}))}:current)
     setNotice('Active plan updated.')
   }
 
@@ -146,15 +145,14 @@ export default function AccountPage() {
           </form>
         </details>
         {activeDraft && <section><PlanView plan={activeDraft.plan} version={2}/><p>Review this general training plan before exercising. Stop if you feel pain.</p><button disabled={busy} onClick={() => void save()}>Save plan</button></section>}
-        <details className="reference-notes"><summary>Training reference</summary><a href="https://doi.org/10.1249/MSS.0000000000003897">ACSM 2026 position stand</a></details>
       </section>
       <aside className="account-sidebar"><section className="panel">
         <h2>Favorites</h2>
-        {visible?.favorites.length ? <ul>{visible.favorites.map(item => <li key={item.exercise_key}>{item.name}</li>)}</ul> : <p>Save exercises from Learning.</p>}
+        {visible?.favorites && (visible.favorites.length ? <ul>{visible.favorites.map(item => <li key={item.exercise_key}>{item.name}</li>)}</ul> : <p>Save exercises from Learning.</p>)}
         </section><section className="panel"><h2>My workout plans</h2>
-        {visible?.plans.length ? visible.plans.map(item => <div key={item.id}><PlanView plan={item.plan} version={item.plan_version}/>
+        {visible?.plans && (visible.plans.length ? visible.plans.map(item => <div key={item.id}><PlanView plan={item.plan} version={item.plan_version}/>
           {item.is_active ? <p>Active plan{item.plan_version===2 && <> · <a href="/workout">Start workout</a></>}</p> : <button type="button" className="secondary" disabled={busy} onClick={()=>void activate(item.id)}>Set active</button>}
-        </div>) : <p>Your saved plans will appear here.</p>}
+        </div>) : <p>Your saved plans will appear here.</p>)}
         </section><ProfileForm key={session.user.id} owner={session.user.id} onProfile={onProfile}/><WeakPointPanel key={"weak:"+session.user.id} data={weak}/></aside>
     </div>}
     {notice && <p role="status">{notice}</p>}
