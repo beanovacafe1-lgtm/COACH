@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Dumbbell } from 'lucide-react'
 import ExerciseDemo from './exercise-demo'
+import ExerciseWall from './exercise-wall'
 import SportsSearch from './sports-search'
 import dynamic from 'next/dynamic'
 import { accountClient, useAccountSession } from '../engines/account'
@@ -79,6 +79,7 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
 
   const [selected, setSelected] = useState<Muscle|null>('chest')
   const [activeExercise, setActiveExercise] = useState<string|null>(null)
+  const [lastExercise, setLastExercise] = useState<string|null>(null)
   const libraryHeading=useRef<HTMLHeadingElement>(null)
   const detailHeading=useRef<HTMLHeadingElement>(null)
   const shelfButtons=useRef(new Map<string, HTMLButtonElement>())
@@ -141,6 +142,7 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
 
   function chooseMuscle(muscle:Muscle|null, fromButton=false) {
     setActiveExercise(null)
+    setLastExercise(null)
     setSelected(muscle)
     if (fromButton) setSelectionRevision(value=>value+1)
     if (muscle && window.matchMedia('(max-width: 850px)').matches) {
@@ -149,6 +151,7 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
   }
 
   function openExercise(key:string) {
+    setLastExercise(key)
     setActiveExercise(key)
     requestAnimationFrame(()=>detailHeading.current?.focus())
   }
@@ -198,15 +201,11 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
             <button type="button" className="secondary" disabled={index===0} onClick={()=>openExercise(library[index-1].key)}>← Previous</button>
             <button type="button" className="secondary" disabled={index===library.length-1} onClick={()=>openExercise(library[index+1].key)}>Next →</button>
           </nav>
-        </article> : selected && library.length>0 && <ul key={selected} className="gym-library" aria-label={muscles[selected]+' exercise library'}>
-          {library.map((item,index)=><li key={item.key} style={{animationDelay:Math.min(index,8)*45+'ms'}}>
-            <button type="button" ref={node=>{if(node) shelfButtons.current.set(item.key,node);else shelfButtons.current.delete(item.key)}} onClick={()=>openExercise(item.key)}>
-              <span className="gym-shelf-icon"><Dumbbell aria-hidden="true" size={26}/></span>
-              <strong>{item.name}</strong>
-              {item.equipment && <small>{item.equipment}</small>}
-            </button>
-          </li>)}
-        </ul>}
+        </article> : selected && library.length>0 && <ExerciseWall
+          key={selected} items={library} label={muscles[selected]+' exercise library'}
+          initialIndex={library.findIndex(item=>item.key===lastExercise)} onOpen={openExercise}
+          registerButton={(key,node)=>{if(node) shelfButtons.current.set(key,node);else shelfButtons.current.delete(key)}}
+        />}
         {selected && !current && <p className="exercise-list-status" role="status">Loading more exercises…</p>}
         {current?.status === 'error' && <div className="exercise-list-status"><p>More exercises are temporarily unavailable.</p><button type="button" className="secondary" onClick={() => {setCatalog(null);setRetry(value => value+1)}}>Retry</button></div>}
         {selected && current?.status === 'ready' && matches.length + additional.length === 0 && <p>No exercises found for this muscle.</p>}
