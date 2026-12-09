@@ -2,23 +2,25 @@
 
 import TrainingHeader from '../training-header'
 import TrainingReminder from '../training-reminder'
-import ProfileForm from './profile-form'
 import WeakPointPanel,{useWeakPoints} from '../progress/weak-point-panel'
-import type {TrainingProfile} from '../../engines/training-profile'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { accountClient as db, useAccountSession } from '../../engines/account'
 
 import PlanView from './plan-view'
 import PlannerChat,{type ChatSettings} from './planner-chat'
 import type {LegacyPlan,PlanV2} from '../../engines/planner'
 import {equipmentTags,type EquipmentTag} from '../../engines/catalog'
-import {goals,levels} from '../../engines/training-profile'
+import {goals,levels,trainingProfile,type TrainingProfile} from '../../engines/training-profile'
+import {muscles} from '../../engines/learning'
 
 type Saved = {id:string;plan:LegacyPlan|PlanV2;plan_version:number;is_active:boolean}
+const priorityMuscles=Object.values(muscles)
+const maxPriorities=2
 export default function AccountPage() {
   const session = useAccountSession()
   const weak=useWeakPoints()
   const [savedProfile,setSavedProfile]=useState<{owner:string;profile:TrainingProfile}|null>(null)
+  const [priorities,setPriorities]=useState<{owner:string;names:string[]}|null>(null)
   const [email,setEmail] = useState('')
   const [sent,setSent] = useState(false)
   const [notice,setNotice] = useState('')
@@ -27,13 +29,20 @@ export default function AccountPage() {
   const [snapshot,setSnapshot] = useState<{owner:string;plans:Saved[]|null;favorites:{exercise_key:string;name:string}[]|null}|null>(null)
   const owner = session?.user.id
   const profile=savedProfile?.owner===owner?savedProfile?.profile:null
-  const onProfile=useCallback((next:TrainingProfile)=>{if(owner)setSavedProfile({owner,profile:next})},[owner])
+  const selectedPriorities=priorities?.owner===owner&&priorities
+    ? priorities.names
+    : priorityMuscles.filter(name=>profile?.weak_points.includes(name)).slice(0,maxPriorities)
   const visible = snapshot?.owner === owner ? snapshot : null
   const activeDraft = draft?.owner === owner ? draft : null
 
   useEffect(() => {
     if (!db || !owner) return
     let active = true
+    db.from('coach_profiles').select('goal,level,days_per_week,session_minutes,equipment,injuries,weak_points').eq('user_id',owner).maybeSingle().then(({data})=>{
+      if(!active) return
+      const parsed=trainingProfile.safeParse(data)
+      if(parsed.success) setSavedProfile({owner,profile:parsed.data})
+    })
     Promise.all([
       db.from('coach_workout_plans').select('id,plan,plan_version,is_active').order('created_at',{ascending:false}),
       db.from('coach_favorites').select('exercise_key,name').order('name'),
@@ -81,7 +90,7 @@ export default function AccountPage() {
         method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},
         body:JSON.stringify({
           ...settings,equipment:settings.equipment.length ? settings.equipment : ['bodyweight'],
-          injuries:profile?.injuries ?? '',weak_points:profile?.weak_points ?? [],
+          injuries:profile?.injuries ?? '',weak_points:selectedPriorities,
         }),
       })
       const data = await response.json()
@@ -113,7 +122,7 @@ export default function AccountPage() {
   }
 
   return <main className="account-page">
-    <TrainingHeader active="account">{session && <button className="secondary" onClick={() => {setDraft(null);setSnapshot(null);setSavedProfile(null);setSent(false);setNotice('');void db?.auth.signOut()}}>Sign out</button>}</TrainingHeader>
+    <TrainingHeader active="account">{session && <button className="secondary" onClick={() => {setDraft(null);setSnapshot(null);setSavedProfile(null);setPriorities(null);setSent(false);setNotice('');void db?.auth.signOut()}}>Sign out</button>}</TrainingHeader>
     <section className="intro account-intro"><h1>My <span>training</span></h1><p>{session?.user.email ?? 'Sign in to save exercises and workout plans.'}</p></section>
     {!db && <p>Account sign-in is awaiting setup.</p>}
     {db && !session && <form className="panel account-form account-signin" onSubmit={signIn}>
@@ -125,6 +134,21 @@ export default function AccountPage() {
     {session && <div className="workspace account-workspace">
       <section className="panel account-planner">
         <h2>Workout planner</h2>
+        <details className="planner-equipment">
+          <summary>Any muscles you want to prioritize?</summary>
+          <fieldset aria-label="Muscles to prioritize">
+            <p>Optional. Choose up to two muscles you feel are especially weak.</p>
+            <div className="muscle-options">
+              {priorityMuscles.map(name=>{
+                const picked=selectedPriorities.includes(name)
+                return <button key={name} type="button" className="secondary" aria-pressed={picked}
+                  disabled={busy||(!picked&&selectedPriorities.length>=maxPriorities)}
+                  onClick={()=>setPriorities({owner:session.user.id,names:picked?selectedPriorities.filter(item=>item!==name):[...selectedPriorities,name]})}>{name}</button>
+              })}
+            </div>
+          </fieldset>
+        </details>
+        {selectedPriorities.length>0 && <p aria-live="polite">{selectedPriorities.join(' · ')}</p>}
         <PlannerChat key={session.user.id} token={session.access_token} busy={busy} onDraft={settings=>void draftPlan(settings)}/>
         {profile?.injuries && <p role="status">This planner cannot diagnose or recommend injury treatment. Ask a qualified clinician which exercises are appropriate.</p>}
         <details className="reference-notes">
@@ -153,7 +177,7 @@ export default function AccountPage() {
         {visible?.plans && (visible.plans.length ? visible.plans.map(item => <div key={item.id}><PlanView plan={item.plan} version={item.plan_version}/>
           {item.is_active ? <p>Active plan{item.plan_version===2 && <> · <a href="/workout">Start workout</a></>}</p> : <button type="button" className="secondary" disabled={busy} onClick={()=>void activate(item.id)}>Set active</button>}
         </div>) : <p>Your saved plans will appear here.</p>)}
-        </section><ProfileForm key={session.user.id} owner={session.user.id} onProfile={onProfile}/><WeakPointPanel key={"weak:"+session.user.id} data={weak}/></aside>
+        </section><WeakPointPanel key={"weak:"+session.user.id} data={weak}/></aside>
     </div>}
     {notice && <p role="status">{notice}</p>}
   </main>
