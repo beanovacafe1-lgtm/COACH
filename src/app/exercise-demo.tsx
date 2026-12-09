@@ -7,7 +7,7 @@ import type {ExerciseId} from '../engines/exercise'
 import PushUpAnatomy from './push-up-anatomy'
 
 type ExerciseMedia = {image:string;steps:string[]}
-type Illustration = {poses:string[];steps:string[];tips:string[]}
+type Illustration = {start?:string;end?:string;steps:string[];tips:string[]}
 const aliases:Record<string,string[]> = {
   squat:['bodyweight squat','air squat','bodyweight full squat'],
   bodyweightsquat:['squat','air squat','bodyweight full squat'],
@@ -19,6 +19,7 @@ export default function ExerciseDemo({name,exercise,fallbackDescription}:{name:s
   const [animated,setAnimated] = useState<{name:string;data:ExerciseMedia|null}|null>(null)
   const [illustrated,setIllustrated] = useState<{name:string;data:Illustration|null}|null>(null)
   const [peak,setPeak] = useState(false)
+  const [failedImages,setFailedImages] = useState<string[]>([])
   useEffect(()=>{
     if (!name) return
     const controller = new AbortController()
@@ -32,8 +33,7 @@ export default function ExerciseDemo({name,exercise,fallbackDescription}:{name:s
       const item = names.map(candidate=>items.find(item=>normalize(item.name_en)===candidate)).find(Boolean)
       if (!item) return null
       const flat = item.images?.flat
-      const poses = [repDBImage(flat?.start ?? flat?.main),repDBImage(flat?.peak)].filter((url):url is string=>!!url)
-      return {poses,steps:item.instructions_en ?? [],tips:item.tips_en ?? []}
+      return {start:repDBImage(flat?.start ?? flat?.main),end:repDBImage(flat?.peak),steps:item.instructions_en ?? [],tips:item.tips_en ?? []}
     }).catch(()=>null).then(data=>{
       if (!controller.signal.aborted) setIllustrated({name,data})
     })
@@ -42,8 +42,9 @@ export default function ExerciseDemo({name,exercise,fallbackDescription}:{name:s
 
   const motion = animated?.name === name ? animated.data : null
   const still = illustrated?.name === name ? illustrated.data : null
-  const poses = still?.poses ?? []
-  const pose = poses[peak && poses.length>1 ? 1 : 0]
+  const start = still?.start && !failedImages.includes(still.start) ? still.start : undefined
+  const end = still?.end && !failedImages.includes(still.end) ? still.end : undefined
+  const pose = (peak ? end ?? start : start ?? end)
   const local = lessons.find(item=>normalize(item.name)===normalize(name) || (exercise && item.coaching===exercise))
   const steps = local?.steps ?? (still?.steps.length ? still.steps : motion?.steps) ?? []
   const tips = still?.tips ?? []
@@ -56,8 +57,8 @@ export default function ExerciseDemo({name,exercise,fallbackDescription}:{name:s
     {/* eslint-disable-next-line @next/next/no-img-element -- Provider assets are displayed at their published URL. */}
     {motion && <img className="catalog-exercise-media" src={motion.image} alt={name+' animated demonstration'} onError={()=>setAnimated({name,data:null})}/>}
     {/* eslint-disable-next-line @next/next/no-img-element -- Provider assets are displayed at their published URL. */}
-    {!motion && pose && <img className="catalog-exercise-media" src={pose} alt={name+(peak ? ' end position' : ' start position')}/>}
-    {!motion && poses.length>1 && <div className="catalog-exercise-phases">
+    {!motion && pose && <img key={pose} className="catalog-exercise-media" src={pose} alt={name+(pose===start ? ' start position' : ' end position')} onError={()=>setFailedImages(images=>[...images,pose])}/>}
+    {!motion && start && end && start!==end && <div className="catalog-exercise-phases">
       <button type="button" className="secondary" aria-pressed={!peak} onClick={()=>setPeak(false)}>Start position</button>
       <button type="button" className="secondary" aria-pressed={peak} onClick={()=>setPeak(true)}>End position</button>
     </div>}

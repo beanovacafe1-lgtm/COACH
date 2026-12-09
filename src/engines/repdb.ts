@@ -35,8 +35,8 @@ export function repDBMuscle(group:Muscle, value:string) {
 }
 
 export function repDBImage(path?:string) {
-  if (path && /^images\/flat\/[\w-]+\.webp$/.test(path)) return origin+path
+  const file=path?.match(/^images\/flat\/([\w-]{1,150}\.webp)$/)?.[1]
+  if(file) return '/api/exercises/repdb-image?file='+file
 }
 
 export const normalizeExerciseName = (text:string) => text.toLowerCase().replace(/[^a-z0-9]/g,'')
-
