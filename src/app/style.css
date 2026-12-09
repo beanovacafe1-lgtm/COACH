@@ -261,3 +261,98 @@ button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px #53610e; }
 .training-muscle-map{display:block;width:100%;height:auto;background:#111923;border-radius:10px}.training-muscle-map g[role=button]{cursor:pointer}.training-muscle-map g:focus-visible ellipse{stroke:white;stroke-width:7}.progress-grid{margin-block:12px}
 .training-reminder{padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#eef3d5}
 .lesson-actions{gap:8px;margin-top:10px}.lesson-actions button{margin:0}.lesson-actions .form-check-link{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 14px;color:var(--text);font-weight:750;text-decoration:none}.lesson-actions .form-check-link:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+
+.site-training-notice {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 7px 14px;
+  background: var(--panel);
+  color: var(--text);
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+  font-size: .82rem;
+  line-height: 1.35;
+}
+.planner-chat { margin-bottom: 24px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; }
+.planner-chat h3 { margin: 0 0 8px; }
+.planner-chat-log { display: grid; gap: 8px; max-height: 260px; overflow: auto; margin-bottom: 12px; }
+.planner-chat-log p {
+  justify-self: start;
+  max-width: 90%;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.planner-chat-log .planner-chat-user { justify-self: end; background: var(--accent); }
+.planner-chat-composer {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+}
+.planner-chat-composer:focus-within { outline: 2px solid var(--text); }
+.planner-chat-composer textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 5px 8px;
+  resize: vertical;
+  border: 0;
+  outline: none;
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+}
+.planner-chat-composer button { justify-content: center; min-width: 44px; padding: 0; border-radius: 50%; }
+.planner-chat > p, .planner-chat > button { margin: 10px 0 0; }
+.planner-equipment { grid-column: 1 / -1; }
+.planner-equipment summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border-radius: 30px;
+  background: var(--accent);
+  color: var(--text);
+  font-weight: 750;
+  cursor: pointer;
+}
+.planner-equipment summary::after { content: "+"; font-size: 1.2em; }
+.planner-equipment[open] summary::after { content: "−"; }
+.planner-equipment fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 14px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--bg);
+}
+.account-form .planner-equipment label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 20px;
+  text-transform: capitalize;
+}
+.account-form .planner-equipment label:has(:checked) { background: var(--accent); }
+.account-form .planner-equipment input {
+  width: 16px;
+  min-height: 16px;
+  padding: 0;
+  accent-color: var(--text);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .planner-equipment[open] fieldset { transform-origin: top left; animation: equipment-open .28s ease-out both; }
+}
+@keyframes equipment-open { from { opacity: 0; transform: translateY(-5px) scale(.94); } }

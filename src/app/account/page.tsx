@@ -9,8 +9,10 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { accountClient as db, useAccountSession } from '../../engines/account'
 
 import PlanView from './plan-view'
+import PlannerChat,{type ChatSettings} from './planner-chat'
 import type {LegacyPlan,PlanV2} from '../../engines/planner'
-import {equipmentTags} from '../../engines/catalog'
+import {equipmentTags,type EquipmentTag} from '../../engines/catalog'
+import {goals,levels} from '../../engines/training-profile'
 
 type Saved = {id:string;plan:LegacyPlan|PlanV2;plan_version:number;is_active:boolean}
 export default function AccountPage() {
@@ -56,8 +58,22 @@ export default function AccountPage() {
 
   async function generate(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const fields=new FormData(event.currentTarget)
+    const goal=goals.find(value=>value===fields.get('goal'))
+    const level=levels.find(value=>value===fields.get('experience'))
+    if(!goal||!level) return
+    void draftPlan({
+      goal,level,days_per_week:Number(fields.get('days')),session_minutes:Number(fields.get('minutes')),
+      equipment:fields.getAll('equipment') as EquipmentTag[],preferences:String(fields.get('preferences')??''),
+    })
+  }
+
+  async function draftPlan(settings:ChatSettings) {
     if (!session || busy) return
-    const fields = Object.fromEntries(new FormData(event.currentTarget))
+    if(profile?.injuries.trim()) {
+      setNotice('Spotter is for people without injuries. Speak with a qualified healthcare professional before exercising.')
+      return
+    }
     setBusy(true)
     setNotice('')
     setDraft(null)
@@ -65,8 +81,7 @@ export default function AccountPage() {
       const response = await fetch('/api/workouts/plan',{
         method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},
         body:JSON.stringify({
-          goal:fields.goal,level:fields.experience,days_per_week:Number(fields.days),session_minutes:Number(fields.minutes),
-          equipment:new FormData(event.currentTarget).getAll('equipment'),preferences:fields.preferences,
+          ...settings,equipment:settings.equipment.length ? settings.equipment : ['bodyweight'],
           injuries:profile?.injuries ?? '',weak_points:profile?.weak_points ?? [],
         }),
       })
@@ -111,6 +126,7 @@ export default function AccountPage() {
     {session && <div className="workspace account-workspace">
       <section className="panel account-planner">
         <h2>AI workout planner</h2>
+        <PlannerChat key={session.user.id} token={session.access_token} busy={busy} onDraft={settings=>void draftPlan(settings)}/>
         <p>Review this general training plan before exercising. Stop if you feel pain.</p>
         {profile?.injuries && <p role="status">This planner cannot diagnose or recommend injury treatment. Ask a qualified clinician which exercises are appropriate.</p>}
         <details className="reference-notes"><summary>Training reference</summary><p>General resistance-training guidance for healthy adults. Review the generated plan before saving.</p><a href="https://doi.org/10.1249/MSS.0000000000003897">ACSM 2026 position stand</a></details>
@@ -119,7 +135,12 @@ export default function AccountPage() {
           <label>Minutes per session<input name="minutes" type="number" min="15" max="120" defaultValue={profile?.session_minutes ?? 45} required/></label>
           <label>Goal<select name="goal" defaultValue={profile?.goal}><option>Strength</option><option>Build muscle</option><option>General fitness</option></select></label>
           <label>Training experience<select name="experience" defaultValue={profile?.level}><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label>
-          <fieldset><legend>Available equipment</legend>{equipmentTags.map(tag=><label key={tag}><input type="checkbox" name="equipment" value={tag} defaultChecked={(profile?.equipment ?? ['bodyweight']).includes(tag)}/> {tag}</label>)}</fieldset>
+          <details className="planner-equipment">
+            <summary>Available equipment</summary>
+            <fieldset aria-label="Available equipment">
+              {equipmentTags.map(tag=><label key={tag}><input type="checkbox" name="equipment" value={tag} defaultChecked={(profile?.equipment ?? ['bodyweight']).includes(tag)}/> {tag}</label>)}
+            </fieldset>
+          </details>
           <label>Schedule preferences<input name="preferences" placeholder="For example, weekdays only" maxLength={400}/></label>
           <button disabled={busy}>{busy ? 'Please wait…' : 'Draft my plan'}</button>
         </form>
@@ -137,7 +158,6 @@ export default function AccountPage() {
     {notice && <p role="status">{notice}</p>}
   </main>
 }
-
 
 
 
