@@ -16,6 +16,12 @@ import { bodyAngles } from '../engines/movement'
 
 import { checkFraming, exerciseObservation, ready } from '../engines/framing'
 import { coachFrame, exercises, initialCoaching, type ExerciseId } from '../engines/exercise'
+import { assignPattern } from '../engines/catalog'
+import { analyzeForm, framing as patternFraming, initialForm } from '../engines/form/analyzer'
+import { checks } from '../engines/form/checks'
+import { resolvePattern } from '../engines/form/patterns'
+import type { View } from '../engines/form/spec'
+import { drawPose } from './form-check/overlay'
 
 const HeroBarbell = dynamic(() => import('./barbell-loader'), {
   ssr:false,
@@ -75,6 +81,14 @@ export default function MotionLab() {
   const [side, setSide] = useState<'Left' | 'Right'>('Left')
   const [coaching, setCoaching] = useState(initialCoaching)
   const configuration = exercise ? exercises[exercise] : null
+  const pattern = pickedName && !configuration
+    ? assignPattern({key:'',name:pickedName,equipment:[],muscles:{primary:[],secondary:[]}})
+    : null
+  const catalogSpec = pattern ? resolvePattern('',pattern) : null
+  const hasLiveCoaching = !!configuration || (catalogSpec !== null && catalogSpec.analysisLevel!=='limited')
+  const [view,setView] = useState<View|null>(null)
+  const currentView = view ?? catalogSpec?.recommendedView ?? 'side'
+  const [catalogCoaching,setCatalogCoaching] = useState(initialForm)
   const [framing, setFraming] = useState('')
   const [voiceNotice, setVoiceNotice] = useState('')
   const voiceEnabled = useRef(false)
@@ -142,6 +156,7 @@ export default function MotionLab() {
     if (!player || !canvas || !context || !consent || (!exercise && !pickedName)) return
     stop()
     setCoaching(initialCoaching)
+    setCatalogCoaching(initialForm())
     if (file && (!file.type.startsWith('video/') || file.size > 500 * 1024 * 1024)) {
       setStatus('Choose a browser-supported video up to 500 MB.')
       return
@@ -165,16 +180,16 @@ export default function MotionLab() {
         active.stream = stream
         player.srcObject = stream
       }
-      setStatus(configuration ? 'Loading exercise tracking model' : 'Loading body and hand models')
+      setStatus(configuration || catalogSpec ? 'Loading exercise tracking model' : 'Loading body and hand models')
       const vision = await FilesetResolver.forVisionTasks(wasmUrl)
       if (run.current !== active) return
-      const model = await PoseLandmarker.createFromOptions(vision, {baseOptions: { modelAssetPath: configuration ? modelUrl : litePoseModel }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: .65, minPosePresenceConfidence: .65})
+      const model = await PoseLandmarker.createFromOptions(vision, {baseOptions: { modelAssetPath: configuration ? modelUrl : litePoseModel }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: .55, minPosePresenceConfidence: .55})
       if (run.current !== active) {
         model.close()
         return
       }
       active.model = model
-      const hands = configuration ? undefined : await HandLandmarker.createFromOptions(vision, {baseOptions: {modelAssetPath: handModelUrl}, runningMode: 'VIDEO', numHands: 2})
+      const hands = configuration || catalogSpec ? undefined : await HandLandmarker.createFromOptions(vision, {baseOptions: {modelAssetPath: handModelUrl}, runningMode: 'VIDEO', numHands: 2})
       if (run.current !== active) {
         hands?.close()
         return
@@ -187,6 +202,9 @@ export default function MotionLab() {
       let previousTime = -1
       let previousFrame = -Infinity
       let exerciseState = initialCoaching
+      let catalogState = initialForm()
+      let catalogCue = ''
+      let catalogCueUntil = 0
       let voiceCandidate = ''
       let candidateSince = 0
       let lastSpoken = -Infinity
@@ -202,7 +220,8 @@ export default function MotionLab() {
           previousFrame = now
           previousTime = player.currentTime
           try {
-            const points = model.detectForVideo(player, now).landmarks[0] ?? []
+            const detectedPose = model.detectForVideo(player, now)
+            const points = detectedPose.landmarks[0] ?? []
             const width = player.videoWidth
             const height = player.videoHeight
             if (canvas.width !== width || canvas.height !== height) {
@@ -211,23 +230,43 @@ export default function MotionLab() {
             }
             const detected = hands?.detectForVideo(player, now)
             context.clearRect(0, 0, width, height)
-            drawConnections(context, points, PoseLandmarker.POSE_CONNECTIONS, width, height, '#20d9b5', true)
-            const current = new Map(bodyAngles(points, width, height).map(({label, value}) => [label, value]))
+            if(!catalogSpec) drawConnections(context, points, PoseLandmarker.POSE_CONNECTIONS, width, height, '#20d9b5', true)
             detected?.landmarks.forEach(hand => drawConnections(context, hand, HandLandmarker.HAND_CONNECTIONS, width, height, '#82aaff', false))
+            let cue = ''
+            let tracked = false
             if (configuration && exercise) {
+              const current = new Map(bodyAngles(points, width, height).map(({label, value}) => [label, value]))
               const quality = checkFraming(points, exercise, side, width, height)
-              const tracked = quality === ready
+              tracked = quality === ready
               setFraming(quality)
               const angle = tracked ? current.get(`${side} ${configuration.joint}`) ?? null : null
               exerciseState = coachFrame(configuration, exerciseState, angle, player.currentTime * 1000)
               const observation = tracked ? exerciseObservation(points, exercise, side, width, height) : ''
-              const cue = tracked ? observation || exerciseState.cue : quality
+              cue = tracked ? observation || exerciseState.cue : quality
               setCoaching({...exerciseState, cue})
+            } else if(catalogSpec) {
+              const frame={image:points,world:detectedPose.worldLandmarks[0]??[],width,height}
+              const quality=patternFraming(catalogSpec,frame,currentView)
+              catalogState=analyzeForm(catalogSpec,catalogState,quality?{...frame,image:[]}:frame,currentView,player.currentTime*1000)
+              tracked=catalogState.visible
+              if(!tracked) {catalogCue='';catalogCueUntil=0}
+              else if(catalogState.cue) {
+                catalogCue=catalogState.cue==='good'?'Good rep. Keep that control.':checks[catalogState.cue].cue
+                catalogCueUntil=now+1900
+              }
+              cue=quality||(!tracked?'Keep the required joints in frame.':now<catalogCueUntil?catalogCue:
+                hasLiveCoaching?'Tracking form. Move with control.':'Tracking movement. Rep counts are estimates.')
+              setFraming(tracked?ready:cue)
+              setCoaching({...initialCoaching,cue})
+              setCatalogCoaching(catalogState)
+              drawPose(canvas,frame,catalogState.joints,false)
+            }
+            if(hasLiveCoaching) {
               if (cue !== voiceCandidate) {
                 voiceCandidate = cue
                 candidateSince = now
               }
-              if (voiceEnabled.current && cue && now - candidateSince >= 700 && now - lastSpoken >= 4200
+              if (voiceEnabled.current && cue && cue!=='Tracking form. Move with control.' && now - candidateSince >= 700 && now - lastSpoken >= 4200
                 && (cue !== spoken || (!tracked && now - lastSpoken >= 12000)) && !window.speechSynthesis.speaking) {
                 speak(cue)
                 lastSpoken = now
@@ -257,8 +296,9 @@ export default function MotionLab() {
     const supported = id ?? (Object.keys(exercises) as ExerciseId[]).find(key => exercises[key].label.toLowerCase().replace(/[^a-z0-9]/g,'') === normalized)
     setExercise(supported ?? '')
     setPickedName(name)
-
+    setView(null)
     setCoaching(initialCoaching)
+    setCatalogCoaching(initialForm())
     setPicking(false)
     setTab('lab')
     requestAnimationFrame(() => document.getElementById('movement-capture')?.scrollIntoView({block:'start'}))
@@ -297,7 +337,7 @@ export default function MotionLab() {
       <section className="panel" id="movement-capture">
         <h2>Motion Lab</h2>
         {!source && <div className="exercise-options"><button type="button" className="secondary" onClick={() => setPicking(true)}>{pickedName || exercise ? "Change exercise" : "Choose from muscle map"}</button><ExerciseSearch onPick={chooseExercise}/></div>}
-        {pickedName && <p role="status"><strong>{pickedName}</strong> · {configuration ? 'Live coaching available' : 'Joint tracking available'}</p>}
+        {pickedName && <p role="status"><strong>{pickedName}</strong> · {hasLiveCoaching ? 'Live coaching available' : 'Joint tracking available'}</p>}
         <div className="exercise-options">
           <label>Exercise
             <select value={pickedName ? "selected-exercise" : exercise} disabled={!!source} onChange={event => {if (event.target.value === "selected-exercise") return; setExercise(event.target.value as ExerciseId | ''); setPickedName(''); setCoaching(initialCoaching)}}>
@@ -311,8 +351,13 @@ export default function MotionLab() {
               <option value="Left">Left</option><option value="Right">Right</option>
             </select>
           </label>}
+          {catalogSpec && <label>Camera view
+            <select value={currentView} disabled={!!source} onChange={event=>setView(event.target.value as View)}>
+              {catalogSpec.views.map(angle=><option value={angle} key={angle}>{angle==='front'?'Front':'Side'}</option>)}
+            </select>
+          </label>}
         </div>
-        {configuration && <div className="voice-controls">
+        {hasLiveCoaching && <div className="voice-controls">
           <button type="button" className="secondary" onClick={toggleVoice} aria-pressed={voiceNotice === 'Voice on'}>Voice coach</button>
           <span role="status">{voiceNotice}</span>
         </div>}
@@ -321,13 +366,15 @@ export default function MotionLab() {
           <div className="feed" hidden={!source}><video ref={video} muted playsInline/><canvas ref={overlay} aria-hidden="true"/></div>
           {!source && <div className="empty"><Camera size={32}/><span>{!exercise && !pickedName ? "Choose an exercise to start" : !consent ? "Enable camera or video analysis below" : "Start your camera or open a video below"}</span></div>}
         </div>
-        {configuration && <section className="coaching camera-coaching" aria-label="Exercise analysis">
+        {(configuration || catalogSpec) && <section className="coaching camera-coaching" aria-label="Exercise analysis">
           <div className="camera-coaching-row">
-            <p><strong>{coaching.count}</strong> completed reps</p>
+            {catalogSpec?.mode==='hold'
+              ? <p><strong>{catalogCoaching.holdSeconds}</strong> seconds held</p>
+              : <p><strong>{configuration ? coaching.count : catalogCoaching.reps}</strong> completed reps</p>}
             {source && framing && <p className={framing === ready ? 'tracking-good' : 'tracking-limited'}>{framing === ready ? ready : 'Tracking limited'}</p>}
           </div>
-          <p aria-live="polite">{source && coaching.cue ? coaching.cue : configuration.setup}</p>
-          <details><summary>Rep targets</summary><p>Start at {configuration.start}° or more and reach {configuration.turn}° or less. Use a comfortable range.</p></details>
+          <p aria-live="polite">{source && coaching.cue ? coaching.cue : configuration?.setup ?? catalogSpec?.cameraGuide}</p>
+          {configuration && <details><summary>Rep targets</summary><p>Start at {configuration.start}° or more and reach {configuration.turn}° or less. Use a comfortable range.</p></details>}
         </section>}
         <p role="status" className="status">{status}</p>
         <label className="consent"><input type="checkbox" checked={consent} onChange={event => {setConsent(event.target.checked); if (!event.target.checked && run.current) stop('Analysis permission withdrawn')}}/> Allow experimental analysis on this device</label>

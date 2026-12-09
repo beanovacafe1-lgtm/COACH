@@ -28,7 +28,7 @@ export const patternSpecs:Record<PatternId,PatternSpec>={
   hinge:make('hinge',hip,155,115,['momentumSwing','tempoTooFast']),
   lunge:make('lunge',knee,155,115,['tempoTooFast']),
   horizontalPush:make('horizontalPush',elbow,150,108,['straightLine','tempoTooFast']),
-  verticalPush:make('verticalPush',elbow,115,150,['tempoTooFast']),
+  verticalPush:make('verticalPush',elbow,115,150,['leftRightSymmetry','lateralLean','tempoTooFast'],{recommendedView:'front',views:['front','side']}),
   horizontalPull:make('horizontalPull',elbow,145,105,['tempoTooFast']),
   verticalPull:make('verticalPull',elbow,145,105,['tempoTooFast']),
   elbowFlexion:make('elbowFlexion',elbow,145,100,['upperArmDrift','tempoTooFast']),
@@ -53,9 +53,11 @@ export function resolvePattern(key:string,id:PatternId|null,hold?:number):Patter
   const view=override?.recommendedView??base.recommendedView
   return {...base,...override,mode:hold?'hold':base.mode,
     primary:{...base.primary,...override?.primary},recommendedView:view,
-    views:override?.recommendedView?[view]:base.views,cameraGuide:camera[view],
+    views:override?.recommendedView?[view]:base.views,
+    cameraGuide:id==='verticalPush'
+      ? 'Keep your shoulders, elbows, wrists, and hips in frame, including your hands when you press overhead.'
+      : camera[view],
     holdTargetSeconds:hold??base.holdTargetSeconds??(base.mode==='hold'?20:undefined)}
 }
 export const estimatedJoints=[knee,hip,elbow,shoulder,ankle]
-
 
