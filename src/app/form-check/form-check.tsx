@@ -1,7 +1,7 @@
 'use client'
 
-import Link from 'next/link'
 import CatalogCoach from '../coach/catalog-coach'
+import TrainingHeader from '../training-header'
 import Badges from './source-badges'
 import InjuryNotice from '../injury-notice'
 import {useEffect,useRef,useState,type RefObject} from 'react'
@@ -70,7 +70,7 @@ export default function FormCheck() {
     .sort((a,b)=>summary.totals[b]-summary.totals[a]) : []
 
   return <main className="form-check">
-    <header className="top"><Link href="/" className="brand">Spotter</Link><Link href="/#movement-capture">Motion Lab</Link></header>
+    <TrainingHeader active="lab"/>
     <section className="intro"><h1>Squat Form Analyzer</h1><p>Check your bodyweight squat with live camera feedback.</p></section>
     <InjuryNotice/>
     <div className="workspace form-check-grid">
