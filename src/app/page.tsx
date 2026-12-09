@@ -264,8 +264,9 @@ export default function MotionLab() {
     requestAnimationFrame(() => document.getElementById('movement-capture')?.scrollIntoView({block:'start'}))
   }
 
-  return <main>
-    <TrainingHeader active={picking ? "learning" : tab} onSelect={next => {if (next === "learning" && run.current) stop();setPicking(false);setTab(next)}}/>
+  const activeTab=picking ? 'learning' : tab
+  return <main data-training-view={activeTab}>
+    <TrainingHeader active={activeTab} onSelect={next => {if (next === "learning" && run.current) stop();setPicking(false);setTab(next)}}/>
     {picking ? <><button type="button" className="secondary" onClick={() => setPicking(false)}>Back to Motion Lab</button><Learning onPick={chooseExercise}/></> : tab === 'learning' ? <Learning onPick={chooseExercise}/> : <>
     <GymWalk>
       <SpotterWordmark/>

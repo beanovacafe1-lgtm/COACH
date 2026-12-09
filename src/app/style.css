@@ -274,6 +274,7 @@ button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px #53610e; }
   font-size: .82rem;
   line-height: 1.35;
 }
+body:has(main[data-training-view="lab"]) > .site-training-notice { display: none; }
 .planner-chat { margin: 18px auto 28px; width: min(100%, 36rem); }
 .planner-chat h3 { margin: 0 0 8px; }
 .planner-chat-log { display: grid; gap: 8px; max-height: 260px; overflow: auto; margin-bottom: 12px; }
