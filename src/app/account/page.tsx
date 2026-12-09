@@ -129,7 +129,7 @@ export default function AccountPage() {
         <PlannerChat key={session.user.id} token={session.access_token} busy={busy} onDraft={settings=>void draftPlan(settings)}/>
         <p>Review this general training plan before exercising. Stop if you feel pain.</p>
         {profile?.injuries && <p role="status">This planner cannot diagnose or recommend injury treatment. Ask a qualified clinician which exercises are appropriate.</p>}
-        <details className="reference-notes"><summary>Training reference</summary><p>General resistance-training guidance for healthy adults. Review the generated plan before saving.</p><a href="https://doi.org/10.1249/MSS.0000000000003897">ACSM 2026 position stand</a></details>
+        <details className="reference-notes"><summary>Training reference</summary><a href="https://doi.org/10.1249/MSS.0000000000003897">ACSM 2026 position stand</a></details>
         <form key={profile ? JSON.stringify(profile) : "default"} className="account-form" onSubmit={generate}>
           <label>Training days per week<input name="days" type="number" min="1" max="7" defaultValue={profile?.days_per_week ?? 3} required/></label>
           <label>Minutes per session<input name="minutes" type="number" min="15" max="120" defaultValue={profile?.session_minutes ?? 45} required/></label>
