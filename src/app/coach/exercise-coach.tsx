@@ -18,9 +18,9 @@ import {feedbackSpeaker} from '../form-check/feedback-speaker'
 
 const timing={countdown:3,second:1000,guideStep:20000,paint:125} as const
 type Phase='closed'|'guide'|'countdown'|'active'|'done'
-type Props={entry:CatalogEntry;holdTarget?:number;onResult?:(summary:FormSummary,pain:boolean)=>Promise<boolean>}
+type Props={entry:CatalogEntry;holdTarget?:number;standalone?:boolean;onResult?:(summary:FormSummary,pain:boolean)=>Promise<boolean>}
 
-export default function ExerciseCoach({entry,holdTarget,onResult}:Props) {
+export default function ExerciseCoach({entry,holdTarget,standalone=false,onResult}:Props) {
   const session=useAccountSession()
   const [video,cameraStatus,cameraError,startCamera,stopCamera]=useCamera()
   const canvas=useRef<HTMLCanvasElement>(null)
@@ -112,8 +112,10 @@ export default function ExerciseCoach({entry,holdTarget,onResult}:Props) {
     speaker.current=feedbackSpeaker()
     englishVoice.current=!!window.speechSynthesis?.getVoices().some(voice=>/^en(?:[-_]|$)/i.test(voice.lang))
     lastCue.current=null
-    setPhase('guide')
+    lastPaint.current=0
+    setPhase(standalone?'active':'guide')
     void startCamera()
+    if(standalone) return
     if(skipNext) setGuideDone(true)
     else narrate()
   }
@@ -165,7 +167,7 @@ export default function ExerciseCoach({entry,holdTarget,onResult}:Props) {
     const cue=now<cueUntil.current?lastCue.current:null
     const text=cue==='good'?'Good rep. Keep that control.':cue?checks[cue].cue:''
     if(next.cue&&text&&englishVoice.current) speaker.current?.say(text)
-    drawPose(canvas.current,frame,next.joints,!!message)
+    drawPose(canvas.current,frame,next.joints,false)
     if(now-lastPaint.current<timing.paint) return
     lastPaint.current=now
     setFramed(!message)
@@ -175,13 +177,14 @@ export default function ExerciseCoach({entry,holdTarget,onResult}:Props) {
   }
   const pose=usePose(video,cameraStatus==='live',onFrame)
   const guidance=phase==='guide'||phase==='countdown'
+  const idle=phase==='closed'||phase==='done'
   return <div className="exercise-coach">
-    {(phase==='closed'||phase==='done') && <button type="button" className="secondary" onClick={open}>Check my form</button>}
-    {phase!=='closed'&&phase!=='done' && <div className="workspace coach-workspace">
+    {idle && !standalone && <button type="button" className="secondary" onClick={open}>Check my form</button>}
+    {(standalone||!idle) && <div className="workspace coach-workspace">
       <section aria-label="How to perform">
         <h3>How to perform {entry.name}</h3>
         <p>{spec.cameraGuide}</p>
-        <label>Camera view <select value={view} disabled={phase!=='guide'} onChange={event=>setView(event.target.value as View)}>{spec.views.map(item=><option key={item}>{item}</option>)}</select></label>
+        <label>Camera view <select value={view} disabled={phase!=='guide'&&!idle} onChange={event=>setView(event.target.value as View)}>{spec.views.map(item=><option key={item}>{item}</option>)}</select></label>
         <p className="tag">{spec.analysisLevel[0].toUpperCase()+spec.analysisLevel.slice(1)} analysis</p>
         <details><summary>What this can’t check</summary><ul>{spec.notChecked.map(item=><li key={item}>{item}</li>)}</ul></details>
         {entry.steps.length>0 && <ol>{entry.steps.map((text,index)=><li key={index} aria-current={step===index?'step':undefined}>{text}</li>)}</ol>}
@@ -195,16 +198,20 @@ export default function ExerciseCoach({entry,holdTarget,onResult}:Props) {
       </section>
       <section aria-label="Exercise camera">
         <div className="stage"><div className="feed" hidden={cameraStatus!=='live'}><video ref={video} muted playsInline/><Overlay canvas={canvas}/></div>
-          {cameraStatus!=='live' && <p className="empty">{cameraError||'Waiting for camera access…'}</p>}
+          {cameraStatus!=='live' && <p className="empty">{cameraError||(idle?'Camera is off':cameraStatus==='loading'?'Waiting for camera permission…':'Camera is off')}</p>}
         </div>
-        <p role="status">{pose==='error'?'Pose tracking could not load.':pose==='loading'?'Loading pose tracking…':feedback} {pose==='ready' && form.cue && <SourceBadges items={form.cue==='good'?squatSources.good:formSources[form.cue]}/>}</p>
+        {cameraStatus==='live' && <p role="status">{pose==='error'?'Pose tracking could not load. Retry tracking to reconnect.':pose==='loading'?'Loading pose tracking…':feedback||'Waiting for a camera frame…'} {pose==='ready' && form.cue && <SourceBadges items={form.cue==='good'?squatSources.good:formSources[form.cue]}/>}</p>}
         <p>Approximate, experimental camera feedback. Video stays on this device.</p>
         {phase==='guide' && <button disabled={!guideDone||!framed||cameraStatus!=='live'||pose!=='ready'} onClick={begin}>Start</button>}
         {phase==='countdown' && <p role="status">Starting in {countdown}</p>}
-        {phase==='active' && <p>{spec.mode==='hold' ? form.holdSeconds+' / '+(spec.holdTargetSeconds??holdTarget)+' seconds' : form.reps+' reps'}</p>}
+        {phase==='active' && cameraStatus==='live' && pose==='ready' && <p>{spec.mode==='hold' ? form.holdSeconds+' / '+(spec.holdTargetSeconds??holdTarget)+' seconds' : form.reps+' reps'}</p>}
         <div className="actions">
-          <button type="button" className="secondary" onClick={()=>finish()}>End</button>
-          <button type="button" className="secondary" onClick={()=>finish(true)}>I feel pain</button>
+          {idle ? <button type="button" onClick={open}>Start camera</button> : <>
+            {cameraStatus==='idle' && <button type="button" onClick={()=>void startCamera()}>Retry camera</button>}
+            {cameraStatus==='live' && pose==='error' && <button type="button" onClick={()=>{setFeedback('');void startCamera()}}>Retry tracking</button>}
+            <button type="button" className="secondary" onClick={()=>finish()}>End</button>
+            <button type="button" className="secondary" onClick={()=>finish(true)}>I feel pain</button>
+          </>}
         </div>
       </section>
     </div>}
@@ -220,7 +227,6 @@ export default function ExerciseCoach({entry,holdTarget,onResult}:Props) {
     {notice && <p role="status">{notice}</p>}
   </div>
 }
-
 
 
 
