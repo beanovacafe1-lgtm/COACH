@@ -2,7 +2,6 @@
 
 import TrainingHeader from '../training-header'
 import TrainingReminder from '../training-reminder'
-import WeakPointPanel,{useWeakPoints} from '../progress/weak-point-panel'
 import { useEffect, useState, type FormEvent } from 'react'
 import { accountClient as db, useAccountSession } from '../../engines/account'
 
@@ -18,7 +17,6 @@ const priorityMuscles=Object.values(muscles)
 const maxPriorities=2
 export default function AccountPage() {
   const session = useAccountSession()
-  const weak=useWeakPoints()
   const [savedProfile,setSavedProfile]=useState<{owner:string;profile:TrainingProfile}|null>(null)
   const [priorities,setPriorities]=useState<{owner:string;names:string[]}|null>(null)
   const [email,setEmail] = useState('')
@@ -177,7 +175,7 @@ export default function AccountPage() {
         {visible?.plans && (visible.plans.length ? visible.plans.map(item => <div key={item.id}><PlanView plan={item.plan} version={item.plan_version}/>
           {item.is_active ? <p>Active plan{item.plan_version===2 && <> · <a href="/workout">Start workout</a></>}</p> : <button type="button" className="secondary" disabled={busy} onClick={()=>void activate(item.id)}>Set active</button>}
         </div>) : <p>Your saved plans will appear here.</p>)}
-        </section><WeakPointPanel key={"weak:"+session.user.id} data={weak}/></aside>
+        </section></aside>
     </div>}
     {notice && <p role="status">{notice}</p>}
   </main>
