@@ -210,9 +210,6 @@ export default function Learning({onPick}:{onPick:(name:string,id?:ExerciseId)=>
         {selected && current?.status === 'ready' && matches.length + additional.length === 0 && <p>No exercises found for this muscle.</p>}
       </section>
     </div>
-    <footer className="exercise-list-status">
-      <small><a href="https://repdb.co/">Exercise data by RepDB (repdb.co)</a> · <a href="https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md">RepDB Free Tier License</a> · <a href="https://github.com/Charleeh/ecorche/blob/320805e06aee51e2e6f6b22533eb2a59d43f2d4d/ATTRIBUTION.md">Écorché by Charleeh</a> · Based on BodyParts3D and Z-Anatomy · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></small>
-    </footer>
   </>
 }
 
