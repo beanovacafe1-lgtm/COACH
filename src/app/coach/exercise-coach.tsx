@@ -189,7 +189,8 @@ export default function ExerciseCoach({entry,holdTarget,standalone=false,onResul
         <details><summary>What this can’t check</summary><ul>{spec.notChecked.map(item=><li key={item}>{item}</li>)}</ul></details>
         {entry.steps.length>0 && <ol>{entry.steps.map((text,index)=><li key={index} aria-current={step===index?'step':undefined}>{text}</li>)}</ol>}
         {entry.commonMistakes.length>0 && <><h4>Common mistakes</h4><ul>{entry.commonMistakes.map(text=><li key={text}>{text}</li>)}</ul></>}
-        <p>{entry.safetyNote}</p><a href={entry.source.url}>{entry.source.name}</a>
+        <p>{entry.safetyNote}</p>
+        {entry.source.id!=='coach' && <a href={entry.source.url}>{entry.source.name}</a>}
         {guidance && <div className="actions">
           <button type="button" className="secondary" onClick={narrate}>Replay</button>
           <button type="button" className="secondary" onClick={()=>{cancelGuide();setGuideDone(true)}}>Skip</button>
