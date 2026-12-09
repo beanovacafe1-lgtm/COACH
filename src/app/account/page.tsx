@@ -127,10 +127,10 @@ export default function AccountPage() {
       <section className="panel account-planner">
         <h2>Workout planner</h2>
         <PlannerChat key={session.user.id} token={session.access_token} busy={busy} onDraft={settings=>void draftPlan(settings)}/>
-        <p>Review this general training plan before exercising. Stop if you feel pain.</p>
         {profile?.injuries && <p role="status">This planner cannot diagnose or recommend injury treatment. Ask a qualified clinician which exercises are appropriate.</p>}
-        <details className="reference-notes"><summary>Training reference</summary><a href="https://doi.org/10.1249/MSS.0000000000003897">ACSM 2026 position stand</a></details>
-        <form key={profile ? JSON.stringify(profile) : "default"} className="account-form" onSubmit={generate}>
+        <details className="reference-notes">
+          <summary>Enter plan details manually</summary>
+          <form key={profile ? JSON.stringify(profile) : "default"} className="account-form" onSubmit={generate}>
           <label>Training days per week<input name="days" type="number" min="1" max="7" defaultValue={profile?.days_per_week ?? 3} required/></label>
           <label>Minutes per session<input name="minutes" type="number" min="15" max="120" defaultValue={profile?.session_minutes ?? 45} required/></label>
           <label>Goal<select name="goal" defaultValue={profile?.goal}><option>Strength</option><option>Build muscle</option><option>General fitness</option></select></label>
@@ -143,17 +143,19 @@ export default function AccountPage() {
           </details>
           <label>Schedule preferences<input name="preferences" placeholder="For example, weekdays only" maxLength={400}/></label>
           <button disabled={busy}>{busy ? 'Please wait…' : 'Draft my plan'}</button>
-        </form>
-        {activeDraft && <section><PlanView plan={activeDraft.plan} version={2}/><button disabled={busy} onClick={() => void save()}>Save plan</button></section>}
+          </form>
+        </details>
+        {activeDraft && <section><PlanView plan={activeDraft.plan} version={2}/><p>Review this general training plan before exercising. Stop if you feel pain.</p><button disabled={busy} onClick={() => void save()}>Save plan</button></section>}
+        <details className="reference-notes"><summary>Training reference</summary><a href="https://doi.org/10.1249/MSS.0000000000003897">ACSM 2026 position stand</a></details>
       </section>
-      <aside className="account-sidebar"><ProfileForm key={session.user.id} owner={session.user.id} onProfile={onProfile}/><WeakPointPanel key={"weak:"+session.user.id} data={weak}/><section className="panel">
+      <aside className="account-sidebar"><section className="panel">
         <h2>Favorites</h2>
         {visible?.favorites.length ? <ul>{visible.favorites.map(item => <li key={item.exercise_key}>{item.name}</li>)}</ul> : <p>Save exercises from Learning.</p>}
         </section><section className="panel"><h2>My workout plans</h2>
         {visible?.plans.length ? visible.plans.map(item => <div key={item.id}><PlanView plan={item.plan} version={item.plan_version}/>
           {item.is_active ? <p>Active plan{item.plan_version===2 && <> · <a href="/workout">Start workout</a></>}</p> : <button type="button" className="secondary" disabled={busy} onClick={()=>void activate(item.id)}>Set active</button>}
         </div>) : <p>Your saved plans will appear here.</p>}
-        </section></aside>
+        </section><ProfileForm key={session.user.id} owner={session.user.id} onProfile={onProfile}/><WeakPointPanel key={"weak:"+session.user.id} data={weak}/></aside>
     </div>}
     {notice && <p role="status">{notice}</p>}
   </main>
