@@ -5,7 +5,7 @@ import type {Frame} from './spec'
 export const checkConfig={
   depth:110,range:35,lockout:145,torso:55,line:155,kneeRatio:.78,heelRatio:.14,elbowFlare:65,
   armDrift:32,shrugRatio:.25,swing:16,symmetry:22,levelRatio:.18,lateral:16,wrist:23,
-  limb:150,hip:155,fastMs:550,noElbow:145,
+  limb:150,hip:155,fastMs:550,noElbow:145,pressBentMin:65,pressBentMax:130,
 } as const
 export type Observations = {
   angle?:number;range?:number;endAngle?:number;torso?:number;line?:number;kneeRatio?:number;heelLift?:number;
@@ -32,7 +32,7 @@ export const checks={
   hipLevel:{cue:'Keep your hips level.',joints:[23,24],fails:(m:Observations)=>over(m.hipLevel,c.levelRatio)},
   shoulderLevel:{cue:'Keep your shoulders level.',joints:[11,12],fails:(m:Observations)=>over(m.shoulderLevel,c.levelRatio)},
   lateralLean:{cue:'Keep your torso centered.',joints:[11,12,23,24],fails:(m:Observations)=>over(m.lateral,c.lateral)},
-  wristOverElbow:{cue:'Bring your wrist closer to directly over your elbow.',joints:[13,14,15,16],fails:(m:Observations)=>over(m.wrist,c.wrist)},
+  wristOverElbow:{cue:'Keep your wrists stacked over your elbows.',joints:[13,14,15,16],fails:(m:Observations)=>over(m.wrist,c.wrist)},
   limbExtension:{cue:'Reach a little farther while keeping control.',joints:[15,16],fails:(m:Observations)=>under(m.limb,c.limb)},
   hipExtension:{cue:'Finish by straightening your hips without leaning back.',joints:[23,24],fails:(m:Observations)=>under(m.hip,c.hip)},
   tempoTooFast:{cue:'Slow down the next rep.',joints:[],fails:(m:Observations)=>under(m.repMs,c.fastMs)},
@@ -42,6 +42,29 @@ export type CheckId=keyof typeof checks
 
 export function jointAngle(frame:Frame,indexes:readonly [number,number,number]) {
   return indexes.every(i=>inFrame(frame.image[i]))?projectedAngle(frame.image,indexes,frame.width,frame.height,.7)??undefined:undefined
+}
+
+export function pressForearmAlignment(frame:Frame,side:number,front:boolean) {
+  const joints:number[]=[]
+  let tilt:number|undefined
+  // Compare projected forearms while lowering or pressing from a bent elbow.
+  // At lockout, when the arm leaves the frame, or if the wrist is below the elbow,
+  // the bent-arm setup cue is not supported by the image.
+  for(const index of front?[0,1]:[side]) {
+    const elbow=13+index
+    const wrist=15+index
+    const bend=jointAngle(frame,[11+index,elbow,wrist])
+    if(bend===undefined||bend<c.pressBentMin||bend>c.pressBentMax) continue
+    const points=frame.image
+    if(points[wrist].y>points[11+index].y) continue
+    const rise=(points[elbow].y-points[wrist].y)*frame.height
+    if(rise<=0) continue
+    const offset=Math.abs(points[wrist].x-points[elbow].x)*frame.width
+    const angle=Math.atan2(offset,rise)*180/Math.PI
+    tilt=Math.max(tilt??0,angle)
+    if(checks.wristOverElbow.fails({wrist:angle})) joints.push(elbow,wrist)
+  }
+  return {tilt,joints}
 }
 
 export function geometry(frame:Frame,side:number,front:boolean):Observations {
@@ -70,4 +93,3 @@ export function geometry(frame:Frame,side:number,front:boolean):Observations {
     shrug:visible(s,i,7+side)?ratio(Math.abs(dy(s,7+side)),dy(i,s)):undefined,
   }
 }
-

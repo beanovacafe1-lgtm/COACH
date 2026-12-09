@@ -1,5 +1,5 @@
 import {analyzeSquat,inFrame,initialSquat,type Mistake} from '../../app/form-check/rules/squatRules'
-import {checks,geometry,jointAngle,type CheckId,type Observations} from './checks'
+import {checks,geometry,jointAngle,pressForearmAlignment,type CheckId,type Observations} from './checks'
 import {estimatedJoints} from './patterns'
 import type {Frame,JointPair,PatternSpec,View} from './spec'
 
@@ -90,14 +90,18 @@ export function analyzeForm(spec:PatternSpec,prev:FormState,frame:Frame,view:Vie
   const angle=raw===undefined?undefined:past.angle===undefined?raw:past.angle+(raw-past.angle)*c.smooth
   state.angle=angle
   const observation=geometry(frame,side,view==='front')
+  const pressAlignment=spec.id==='verticalPush'?pressForearmAlignment(frame,side,view==='front'):null
+  if(pressAlignment) observation.wrist=pressAlignment.tilt
   observation.swing=observation.torso!==undefined&&past.torso!==undefined?Math.abs(observation.torso-past.torso):undefined
   state.torso=observation.torso
   const live:CheckId[]=spec.checks.filter(id=>checks[id].fails(observation))
   state.streak={}
   for(const issue of live) state.streak[issue]=(past.streak[issue]??0)+1
   const flagged=live.filter(id=>(state.streak[id]??0)>=c.debounce)
-  state.joints=flagged.flatMap(id=>checks[id].joints)
   state.cue=flagged[0]??null
+  state.joints=state.cue==='wristOverElbow'&&pressAlignment
+    ? pressAlignment.joints
+    : flagged.flatMap(id=>checks[id].joints)
 
   if(spec.mode==='hold') {
     if (!limited && (angle??0)<spec.primary.startAngle) {
@@ -138,4 +142,3 @@ export function analyzeForm(spec:PatternSpec,prev:FormState,frame:Frame,view:Vie
   }
   return state
 }
-

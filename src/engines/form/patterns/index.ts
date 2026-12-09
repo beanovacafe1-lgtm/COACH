@@ -28,7 +28,7 @@ export const patternSpecs:Record<PatternId,PatternSpec>={
   hinge:make('hinge',hip,155,115,['momentumSwing','tempoTooFast']),
   lunge:make('lunge',knee,155,115,['tempoTooFast']),
   horizontalPush:make('horizontalPush',elbow,150,108,['straightLine','tempoTooFast']),
-  verticalPush:make('verticalPush',elbow,115,150,['leftRightSymmetry','lateralLean','tempoTooFast'],{recommendedView:'front',views:['front','side']}),
+  verticalPush:make('verticalPush',elbow,115,150,['wristOverElbow','leftRightSymmetry','lateralLean','tempoTooFast'],{recommendedView:'front',views:['front','side']}),
   horizontalPull:make('horizontalPull',elbow,145,105,['tempoTooFast']),
   verticalPull:make('verticalPull',elbow,145,105,['tempoTooFast']),
   elbowFlexion:make('elbowFlexion',elbow,145,100,['upperArmDrift','tempoTooFast']),

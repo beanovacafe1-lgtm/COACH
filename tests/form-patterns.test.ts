@@ -61,3 +61,26 @@ test('checks flag the corresponding fault and remain silent when evidence is mis
   assert.equal(resolvePattern('external:unknown',null,30).mode,'hold')
 })
 
+test('overhead press flags the misaligned elbow and wrist only while the bent arm is visible',()=>{
+  const spec=resolvePattern('coach:dumbbell-shoulder-press','verticalPush')
+  const sample=frame(spec,90,false)
+  function point(index:number,x:number,y:number,visibility=1) {
+    sample.image[index]={x,y,visibility}
+  }
+  point(11,.35,.42);point(13,.25,.49);point(15,.18,.38)
+  point(12,.65,.42);point(14,.75,.49);point(16,.75,.37)
+  point(23,.35,.67);point(24,.65,.67)
+  function observe() {
+    let state=initialForm()
+    for(let step=0;step<5;step++) state=analyzeForm(spec,state,sample,'front',step*90)
+    return state
+  }
+  assert.equal(observe().cue,'wristOverElbow')
+  assert.deepEqual(observe().joints,[13,15])
+  point(15,.25,.37)
+  assert.equal(observe().cue,null)
+  point(15,.18,.38,.2)
+  assert.equal(observe().cue,null)
+  point(13,.25,.30);point(15,.15,.18)
+  assert.notEqual(observe().cue,'wristOverElbow')
+})
